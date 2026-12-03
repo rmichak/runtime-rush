@@ -86,7 +86,12 @@ export function MiniHurryUp() {
     const share = Math.max(0.25, 1 - ((t - 1400) / 6200) * 0.75);
     b.center(formatScore(roundScore(100_000 * share)), 1, { scale: 2 });
   }, []);
-  return <Dmd cols={84} rows={16} draw={draw} label="A hurry-up value draining from 100,000 down to 25,000." />;
+  // The display takes its width from its container, so it gets one here: its slot shrinks to fit otherwise.
+  return (
+    <div className="w-[17rem] max-w-full">
+      <Dmd cols={84} rows={16} draw={draw} label="A hurry-up value draining from 100,000 down to 25,000." />
+    </div>
+  );
 }
 
 /** Five targets dropping one after another, on a loop. */

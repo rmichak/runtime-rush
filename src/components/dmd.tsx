@@ -191,8 +191,9 @@ export function Dmd({ cols, rows, draw, label, className }: DmdProps) {
 
   return (
     <div className={`bezel ${className ?? ""}`}>
-      {/* The frame keeps the display's shape. The canvas is placed inside it and cannot push it around. */}
-      <div ref={frameRef} className="relative w-full overflow-hidden" style={{ aspectRatio: `${cols} / ${rows}` }}>
+      {/* The frame keeps the display's shape. The canvas is placed inside it and cannot push it around.
+          The minimum width stops it collapsing to nothing in a container that shrinks to fit its content. */}
+      <div ref={frameRef} className="relative w-full overflow-hidden" style={{ aspectRatio: `${cols} / ${rows}`, minWidth: cols }}>
         <canvas ref={canvasRef} role="img" aria-label={label} className="absolute left-0 top-0 block h-full w-full rounded-[4px]" />
       </div>
     </div>
