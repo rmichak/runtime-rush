@@ -1,16 +1,17 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { getLevel } from "@/content/levels";
 import { AuthError, rateLimit, requireUser } from "@/lib/server/auth";
 import { getAttempt } from "@/lib/server/game";
 import { HINT_ORDER, isWarmup } from "@/lib/scoring";
+import { OpenRouterError, streamChat } from "@/lib/server/openrouter";
 import { body } from "@/lib/server/respond";
 import { StoreNotConfigured } from "@/lib/server/store";
 import {
   GLOBAL_DAILY_LIMIT,
   PLAYER_DAILY_LIMIT,
   SPOILER_NOTE,
-  TUTOR_MODEL,
+  TUTOR_MODELS,
   shapeConversation,
+  type ChatTurn,
   spoilerCutoff,
   tutorSystemPrompt,
 } from "@/lib/server/tutor";
@@ -22,14 +23,28 @@ const DAY = 60 * 60 * 24;
 const plain = (message: string, status: number) =>
   new Response(message, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
+/** What a player sees when the call to the model fails, by OpenRouter's status code. */
+function failureText(error: unknown): string {
+  if (error instanceof OpenRouterError) {
+    if (error.status === 402) return "The Operator has used up this month's budget. Hints still work.";
+    if (error.status === 429) return "The Operator is swamped right now. Try again in a moment.";
+    if (error.status === 401) return "The Operator's key is not working. Tell whoever runs this machine.";
+    if (error.status === 403) return "I cannot help with that one. Ask me about the problem, your code, or Python itself.";
+    console.error(`[runtime-rush] tutor API error ${error.status}`, error.message);
+  } else {
+    console.error("[runtime-rush] tutor stream failed", error);
+  }
+  return "The line to the Operator dropped. Try again.";
+}
+
 /** Streams the tutor's reply as plain text. */
 export async function POST(request: Request) {
-  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
+  if (!process.env.OPENROUTER_API_KEY) {
     return plain("The Operator is off shift: this copy of the game has no API key configured.", 503);
   }
 
   let system: string;
-  let messages: Anthropic.Beta.BetaMessageParam[];
+  let messages: ChatTurn[];
   let fn: string;
   try {
     const user = await requireUser();
@@ -61,20 +76,7 @@ export async function POST(request: Request) {
     return plain("The machine jammed. Try that again.", 500);
   }
 
-  const client = new Anthropic();
-  const upstream = client.beta.messages.stream({
-    model: TUTOR_MODEL,
-    // Replies are a few sentences. The ceiling leaves room for the model's thinking.
-    max_tokens: 2000,
-    output_config: { effort: "low" },
-    // If the model declines for a policy reason, the API retries on its default
-    // fallback model inside the same call instead of leaving the player with nothing.
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    system,
-    messages,
-  });
-
+  const abort = new AbortController();
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -82,38 +84,42 @@ export async function POST(request: Request) {
       let sent = 0;
       let cut = false;
       try {
-        for await (const event of upstream) {
-          if (event.type !== "content_block_delta" || event.delta.type !== "text_delta") continue;
-          full += event.delta.text;
-          const cutoff = spoilerCutoff(full, fn);
-          if (cutoff !== null) {
-            if (cutoff > sent) controller.enqueue(encoder.encode(full.slice(sent, cutoff)));
-            controller.enqueue(encoder.encode(SPOILER_NOTE));
-            cut = true;
-            upstream.abort();
-            break;
-          }
-          // Hold back a short tail so a "def name" split across two chunks is still caught.
-          const safe = Math.max(sent, full.length - 40);
-          if (safe > sent) {
-            controller.enqueue(encoder.encode(full.slice(sent, safe)));
-            sent = safe;
-          }
-        }
+        const finish = await streamChat(
+          {
+            models: TUTOR_MODELS,
+            messages: [{ role: "system", content: system }, ...messages],
+            // Replies are a few sentences. The ceiling leaves room for models that think first.
+            maxTokens: 2000,
+            signal: abort.signal,
+          },
+          (text) => {
+            if (cut) return;
+            full += text;
+            const cutoff = spoilerCutoff(full, fn);
+            if (cutoff !== null) {
+              if (cutoff > sent) controller.enqueue(encoder.encode(full.slice(sent, cutoff)));
+              controller.enqueue(encoder.encode(SPOILER_NOTE));
+              cut = true;
+              abort.abort();
+              return;
+            }
+            // Hold back a short tail so a "def name" split across two chunks is still caught.
+            const safe = Math.max(sent, full.length - 40);
+            if (safe > sent) {
+              controller.enqueue(encoder.encode(full.slice(sent, safe)));
+              sent = safe;
+            }
+          },
+        );
         if (!cut) {
           if (full.length > sent) controller.enqueue(encoder.encode(full.slice(sent)));
-          const final = await upstream.finalMessage();
-          if (final.stop_reason === "refusal" || !full.trim()) {
+          if (finish === "content_filter" || !full.trim()) {
             controller.enqueue(encoder.encode("I cannot help with that one. Ask me about the problem, your code, or Python itself."));
           }
         }
       } catch (error) {
         if (!cut) {
-          let message = "The line to the Operator dropped. Try again.";
-          if (error instanceof Anthropic.RateLimitError) message = "The Operator is swamped right now. Try again in a moment.";
-          else if (error instanceof Anthropic.AuthenticationError) message = "The Operator's key is not working. Tell whoever runs this machine.";
-          else if (error instanceof Anthropic.APIError) console.error(`[runtime-rush] tutor API error ${error.status}`, error.message);
-          else console.error("[runtime-rush] tutor stream failed", error);
+          const message = failureText(error);
           controller.enqueue(encoder.encode(full ? `\n\n(${message})` : message));
         }
       } finally {
@@ -121,7 +127,7 @@ export async function POST(request: Request) {
       }
     },
     cancel() {
-      upstream.abort();
+      abort.abort();
     },
   });
 

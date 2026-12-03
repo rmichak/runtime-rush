@@ -1,12 +1,18 @@
 import "server-only";
-import type Anthropic from "@anthropic-ai/sdk";
 import { prepFor, techniquePageFor } from "@/content/prep";
 import { patternOf } from "@/content/tiers";
 import type { Level } from "@/content/types";
 import { HINTS, isWarmup, type HintKind } from "@/lib/scoring";
 
-/** Override with TUTOR_MODEL to trade capability for cost. */
-export const TUTOR_MODEL = process.env.TUTOR_MODEL || "claude-opus-5-5";
+/**
+ * The OpenRouter model the Operator uses. TUTOR_MODEL overrides it, and may
+ * list several ids separated by commas: the first is tried first, the rest
+ * are fallbacks in order.
+ */
+export const TUTOR_MODELS = (process.env.TUTOR_MODEL || "anthropic/claude-haiku-5.5")
+  .split(",")
+  .map((id) => id.trim())
+  .filter(Boolean);
 
 /** Messages the tutor answers per player per day. */
 export const PLAYER_DAILY_LIMIT = Number(process.env.TUTOR_PLAYER_DAILY_LIMIT) || 60;
@@ -110,7 +116,7 @@ export function attachContext(message: string, code: string, lastRun: string): s
 }
 
 /** Validates what the browser sent and shapes it for the API. Returns null when it is unusable. */
-export function shapeConversation(raw: unknown, code: string, lastRun: string): Anthropic.Beta.BetaMessageParam[] | null {
+export function shapeConversation(raw: unknown, code: string, lastRun: string): ChatTurn[] | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
   const turns: ChatTurn[] = [];
   for (const item of raw.slice(-12)) {
@@ -119,7 +125,7 @@ export function shapeConversation(raw: unknown, code: string, lastRun: string): 
     if ((role !== "user" && role !== "assistant") || typeof content !== "string" || !content.trim()) return null;
     turns.push({ role, content: content.slice(0, 2000) });
   }
-  // The API needs the conversation to open with the player and end with the player.
+  // The conversation has to open with the player and end with the player.
   while (turns.length && turns[0].role !== "user") turns.shift();
   if (!turns.length || turns[turns.length - 1].role !== "user") return null;
   const last = turns.length - 1;

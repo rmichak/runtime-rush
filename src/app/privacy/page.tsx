@@ -70,12 +70,12 @@ export default function Privacy() {
             sees that download like any website would.
           </p>
           <p>
-            When you ask the tutor a question, your question, your current code and your last test results are sent to Anthropic so its model
-            can write the answer. The game does not keep the conversation. Anthropic handles that data under{" "}
-            <a className={LINK} href="https://www.anthropic.com/legal/privacy">
-              its own privacy policy
-            </a>
-            .
+            When you ask the tutor a question, your question, your current code and your last test results are sent through{" "}
+            <a className={LINK} href="https://openrouter.ai/privacy">
+              OpenRouter
+            </a>{" "}
+            to the AI model that writes the answer. The game asks OpenRouter to use only model providers that neither keep nor train on
+            that data, and the game does not keep the conversation either.
           </p>
         </Section>
 

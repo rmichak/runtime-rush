@@ -55,9 +55,9 @@ To turn everything on, copy `.env.example` to `.env.local` and fill it in:
 
 | Variable | What it does |
 | --- | --- |
-| `ANTHROPIC_API_KEY` | Powers the Operator. |
+| `OPENROUTER_API_KEY` | Powers the Operator, through [OpenRouter](https://openrouter.ai). Give the key a credit limit in OpenRouter to cap what the tutor can spend; when it runs out, the Operator says so and hints keep working. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Stores players, progress and high scores. `KV_REST_API_URL` and `KV_REST_API_TOKEN` are read as well. Keys are prefixed `rr:` in production and `rr-dev:` elsewhere, so the database can be shared. |
-| `TUTOR_MODEL` | Optional. The model the Operator uses. Defaults to `claude-opus-5-5`. |
+| `TUTOR_MODEL` | Optional. The OpenRouter model the Operator uses, such as `openai/gpt-5-mini`. List several, separated by commas, to fall back in order. Defaults to `anthropic/claude-haiku-5.5`. |
 | `TUTOR_DAILY_CAP` | Optional. Tutor messages answered per day across all players. Defaults to 300. |
 | `TUTOR_PLAYER_DAILY_LIMIT` | Optional. Tutor messages per player per day. Defaults to 60. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Optional. Turns on "Sign in with GitHub". See below. |
@@ -110,7 +110,7 @@ npm run build
 - `src/components/` is the interface. `dmd.tsx` draws the dot-matrix display and `film.tsx` plays the
   animations.
 
-Next.js (App Router), React, TypeScript, Tailwind CSS, CodeMirror, Pyodide, Upstash Redis and the Claude API.
+Next.js (App Router), React, TypeScript, Tailwind CSS, CodeMirror, Pyodide, Upstash Redis and OpenRouter.
 
 ### Add a level
 
