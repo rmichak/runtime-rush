@@ -69,10 +69,10 @@ export function Scores() {
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 lg:py-14">
-      <div className="grid items-end gap-x-10 gap-y-6 md:grid-cols-[1fr_22rem]">
+      <div className="grid items-end gap-x-10 gap-y-6 md:grid-cols-[1fr_26rem]">
         <div>
-          <h1 className="heading text-[clamp(2.2rem,6vw,3.25rem)]">High scores</h1>
-          <p className="mt-2 max-w-[48ch] text-lg text-cabinet-200">
+          <h1 className="lettering origin-left -rotate-2 text-[clamp(2.4rem,6vw,3.5rem)]">High scores</h1>
+          <p className="mt-6 max-w-[48ch] text-lg text-cabinet-200">
             Your score is the sum of your best result on every level you have cleared. Replay a level faster, or with
             fewer hints, and the better result replaces the old one.
           </p>
@@ -117,7 +117,7 @@ export function Scores() {
               </caption>
               <thead>
                 <tr className="label border-b-2 border-ink text-cabinet-200">
-                  <th scope="col" className="w-16 py-3 pl-5 font-[inherit] sm:pl-7">
+                  <th scope="col" className="w-14 py-3 pl-5 font-[inherit] sm:w-16 sm:pl-7">
                     Place
                   </th>
                   <th scope="col" className="px-3 py-3 font-[inherit]">
@@ -142,9 +142,12 @@ export function Scores() {
                       <td className={`display py-3 pl-5 text-xl sm:pl-7 ${row.place === 1 ? "text-sun-400" : row.place <= 3 ? "text-cream-50" : "text-cabinet-300"}`}>
                         {row.place}
                       </td>
-                      <td className="condensed max-w-0 truncate px-3 py-3 text-xl font-extrabold uppercase tracking-wide">
-                        {row.name}
-                        {mine && <span className="label ml-2.5 rounded-full bg-sun-400 px-2 py-0.5 align-middle text-[0.68rem] text-ink">You</span>}
+                      <td className="condensed max-w-0 px-3 py-3 text-lg font-extrabold uppercase tracking-wide sm:text-xl">
+                        {/* The name gives way on a narrow screen. The badge never does. */}
+                        <span className="flex items-center gap-2.5">
+                          <span className="truncate">{row.name}</span>
+                          {mine && <span className="label shrink-0 rounded-full bg-sun-400 px-2 py-0.5 text-[0.75rem] text-ink">You</span>}
+                        </span>
                       </td>
                       <td className="label hidden px-3 py-3 text-cabinet-200 sm:table-cell">{rankTitle(row.cleared, LEVELS.length)}</td>
                       <td className="tabular hidden px-3 py-3 text-right text-cabinet-200 sm:table-cell">

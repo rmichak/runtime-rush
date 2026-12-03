@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, Lock, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Lock, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { levelIndex } from "@/content/levels";
 import { tierOf } from "@/content/tiers";
@@ -94,7 +94,7 @@ function ResultDetail({ level, test, result, index }: { level: Level; test: Test
   }
   const row = "grid grid-cols-[5.5rem_1fr] gap-3 py-1";
   return (
-    <dl className="font-mono text-[0.875rem]">
+    <dl className="font-mono text-[0.9375rem]">
       <div className={row}>
         <dt className="label self-center text-cabinet-300">Call</dt>
         <dd className="break-all text-cream-50">
@@ -209,7 +209,7 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
       }
       const elapsed = (Date.now() + clockOffset - current.startedAt) / 1000;
       const saving = elapsed < BALL_SAVE_SECONDS;
-      b.text(saving ? "BALL SAVE" : "HURRY-UP", 2, 0, { shade: saving && Math.floor(elapsed * 2) % 2 === 0 ? 3 : 2 });
+      b.text(saving ? "BALL SAVE" : "HURRY-UP", 2, 0, { shade: saving && (prefersReducedMotion() || Math.floor(elapsed * 2) % 2 === 0) ? 3 : 2 });
       b.text(formatClock(elapsed), 2, 9, { shade: 2 });
       b.right(formatScore(worthNow(level, current, elapsed)), b.cols - 3, 1, { scale: 2 });
     },
@@ -327,12 +327,12 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
             </span>
             <div className="min-w-0">
               <h1 className="heading truncate text-xl sm:text-2xl">{level.title}</h1>
-              <p className="label text-[0.72rem] text-cabinet-200">
+              <p className="label text-[0.75rem] text-cabinet-200">
                 {tier.name} · {tier.difficulty}
               </p>
             </div>
           </div>
-          <div className="order-last w-full sm:order-none sm:ml-auto sm:w-[26rem]">
+          <div className="order-last w-full sm:order-none sm:ml-auto sm:w-[26.125rem] xl:w-[31.125rem]">
             <Dmd cols={160} rows={16} draw={draw} label="Level value and clock" />
             <p className="sr-only" aria-live="off">
               {spoken}
@@ -386,10 +386,12 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
                 <ul className="mt-3 space-y-3">
                   {level.examples.map((example) => (
                     <li key={example.call} className="rounded-lg border-2 border-ink/20 bg-white px-3.5 py-2.5">
-                      <p className="break-words font-mono text-[0.9rem] font-medium">
-                        {example.call} <span className="text-flame-600">→</span> <strong>{example.result}</strong>
+                      <p className="break-words font-mono text-[0.9375rem] font-medium">
+                        {example.call}{" "}
+                        <ArrowRight size={15} strokeWidth={3} aria-hidden className="inline align-[-0.12em] text-flame-600" />
+                        <span className="sr-only">returns</span> <strong>{example.result}</strong>
                       </p>
-                      {example.why && <p className="mt-1 text-[0.95rem] text-ink-soft">{example.why}</p>}
+                      {example.why && <p className="mt-1 text-[0.9375rem] text-ink-soft">{example.why}</p>}
                     </li>
                   ))}
                 </ul>
@@ -400,7 +402,7 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
                   ))}
                 </ul>
                 {savedSolution && (
-                  <p className="mt-7 border-t-2 border-ink/15 pt-4 text-[0.95rem] text-ink-soft">
+                  <p className="mt-7 border-t-2 border-ink/15 pt-4 text-[0.9375rem] text-ink-soft">
                     You have cleared this one before.{" "}
                     <button type="button" className="font-semibold text-ink underline decoration-ink/40 underline-offset-4" onClick={() => setCode(savedSolution)}>
                       Load my last passing code
@@ -503,7 +505,7 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
               ) : outcome?.fatal ? (
                 <div>
                   <p className="label text-flame-400">{outcome.timedOut ? "Tilt: out of time" : "Tilt: your code did not run"}</p>
-                  <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-[0.875rem] text-cream-50">{outcome.fatal}</pre>
+                  <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-[0.9375rem] text-cream-50">{outcome.fatal}</pre>
                 </div>
               ) : selected !== null ? (
                 <ResultDetail level={level} test={level.tests[selected]} result={resultFor(level.tests[selected])} index={selected} />
@@ -517,7 +519,7 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
               {notice && !busy && <p className="mt-2 font-semibold text-sun-400">{notice}</p>}
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[0.85rem] text-cabinet-300">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[0.8125rem] text-cabinet-300">
               <p>Run: Ctrl or Cmd + Enter. Submit: add Shift. Leave the editor: Esc, then Tab.</p>
               <button type="button" className="flex items-center gap-1.5 font-semibold hover:text-sun-400" onClick={() => setCode(level.starter)}>
                 <RotateCcw size={13} strokeWidth={3} aria-hidden />

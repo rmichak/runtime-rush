@@ -9,6 +9,15 @@ export const ZONE_LAMP: Record<TierId, string> = {
   5: "lamp-violet",
 };
 
+/** The same colours as CSS values, for the pinstripe printed around a zone's panel. */
+export const ZONE_KEY: Record<TierId, string> = {
+  1: "var(--color-jade)",
+  2: "var(--color-sun-400)",
+  3: "var(--color-plasma)",
+  4: "var(--color-flame-400)",
+  5: "var(--color-violet)",
+};
+
 /** The same colours as text, for zone names on cobalt. */
 export const ZONE_TEXT: Record<TierId, string> = {
   1: "text-jade",

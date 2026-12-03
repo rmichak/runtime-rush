@@ -49,7 +49,7 @@ function PatternBoard({ level, animate: wantsChase }: { level: Level; animate: b
         {PATTERNS.map((p, i) => (
           <li key={p.id} className="flex flex-col items-center gap-1 text-center">
             <span className="lamp lamp-sun size-6" data-lit={lit === i} />
-            <span className={`label text-[0.66rem] leading-tight ${lit === i && settled ? "text-ink" : "text-ink-soft"}`}>{p.name}</span>
+            <span className={`label text-[0.75rem] leading-tight ${lit === i && settled ? "text-ink" : "text-ink-soft"}`}>{p.name}</span>
           </li>
         ))}
       </ul>
@@ -98,7 +98,7 @@ export function HintRack({ level, bought, fresh, busy, onBuy, onOpenXray }: Hint
                 <span className="lamp lamp-sun size-7" data-lit={owned} data-flash={isArmed} />
                 <div className="min-w-0 flex-1">
                   <h3 className="condensed text-lg leading-tight font-extrabold uppercase tracking-wide">{HINTS[kind].name}</h3>
-                  <p className="text-[0.9rem] leading-snug text-ink-soft">{HINTS[kind].pitch}</p>
+                  <p className="text-[0.9375rem] leading-snug text-ink-soft">{HINTS[kind].pitch}</p>
                 </div>
                 {owned ? (
                   <span className="label text-jade-700">Paid</span>
@@ -118,7 +118,7 @@ export function HintRack({ level, bought, fresh, busy, onBuy, onOpenXray }: Hint
                       }
                     }}
                   >
-                    {isArmed ? `Spend ${cost}` : `−${cost}`}
+                    {isArmed ? `Spend ${cost}` : `Buy for ${cost}`}
                   </button>
                 )}
               </div>

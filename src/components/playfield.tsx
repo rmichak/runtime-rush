@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { Lock } from "lucide-react";
+import { useCallback, type CSSProperties } from "react";
 import { LEVELS, levelIndex, levelsInTier } from "@/content/levels";
 import { TIERS } from "@/content/tiers";
 import type { Level } from "@/content/types";
+import { prefersReducedMotion } from "@/lib/client/motion";
 import { play } from "@/lib/client/sound";
 import { formatClock, formatScore, rankTitle } from "@/lib/scoring";
 import type { LevelRecord } from "@/lib/types";
 import { CoinDoor, nextLevelId } from "./coin-door";
+import { Dmd, type DmdDraw } from "./dmd";
 import { useSession } from "./session";
-import { ZONE_LAMP, ZONE_TEXT } from "./zone";
+import { ZONE_KEY, ZONE_LAMP, ZONE_TEXT } from "./zone";
 
 type LaneState = "cleared" | "next" | "open" | "locked";
 
@@ -39,17 +42,17 @@ function Insert({ level, state, record }: { level: Level; state: LaneState; reco
             {[1, 2, 3].map((n) => (
               <span key={n} className="lamp lamp-sun size-3" data-lit={record.lamps >= n} />
             ))}
-            <span className="tabular ml-1.5 text-[0.8rem] text-cabinet-200" aria-label={`best time ${formatClock(record.bestSeconds)}`}>
+            <span className="tabular ml-1.5 text-[0.8125rem] text-cabinet-200" aria-label={`best time ${formatClock(record.bestSeconds)}`}>
               {formatClock(record.bestSeconds)}
             </span>
           </span>
         </>
       ) : state === "next" ? (
-        <span className="label mt-1.5 rounded-full bg-sun-400 px-2.5 py-1 text-[0.72rem] text-ink">Play next</span>
+        <span className="label mt-1.5 rounded-full bg-sun-400 px-2.5 py-1 text-[0.75rem] text-ink">Play next</span>
       ) : state === "open" ? (
-        <span className="label mt-1.5 text-[0.72rem] text-cabinet-200">Open</span>
+        <span className="label mt-1.5 text-[0.75rem] text-cabinet-200">Open</span>
       ) : (
-        <span className="label mt-1.5 text-[0.72rem] text-cabinet-300">Locked</span>
+        <span className="label mt-1.5 text-[0.75rem] text-cabinet-300">Locked</span>
       )}
     </>
   );
@@ -78,6 +81,20 @@ function Insert({ level, state, record }: { level: Level; state: LaneState; reco
   );
 }
 
+/** The player's numbers on the table's own display: the score stays put, the rest take turns beneath it. */
+function StatusDisplay({ name, total, lines }: { name: string; total: number; lines: string }) {
+  const draw = useCallback<DmdDraw>(
+    (b, time) => {
+      const turns = lines.split("|");
+      b.center(name.toUpperCase(), 1, { shade: 2 });
+      b.center(formatScore(total), 10, { scale: 2 });
+      b.center(turns[prefersReducedMotion() ? 0 : Math.floor(time / 2600) % turns.length], 25, { shade: 2 });
+    },
+    [name, total, lines],
+  );
+  return <Dmd cols={128} rows={32} draw={draw} label={`${name}, your score is ${formatScore(total)}.`} />;
+}
+
 export function Playfield() {
   const { me } = useSession();
 
@@ -104,6 +121,7 @@ export function Playfield() {
   const cleared = Object.keys(progress).length;
   const nextId = cleared === LEVELS.length ? null : nextLevelId(progress);
   const lamps = Object.values(progress).reduce((sum, record) => sum + record.lamps, 0);
+  const rank = rankTitle(cleared, LEVELS.length);
 
   const stateOf = (level: Level): LaneState => {
     if (progress[level.id]) return "cleared";
@@ -115,39 +133,40 @@ export function Playfield() {
     <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
         <div>
-          <h1 className="heading text-[clamp(2.2rem,6vw,3.25rem)]">Playfield</h1>
-          <p className="mt-2 max-w-[52ch] text-lg text-cabinet-200">
+          <h1 className="lettering origin-left -rotate-2 text-[clamp(2.4rem,6vw,3.5rem)]">Playfield</h1>
+          <p className="mt-6 max-w-[52ch] text-lg text-cabinet-200">
             {nextId
               ? "Lit lamps are cleared and can be replayed for a better score. The flashing lamp is your next level."
               : "Every lamp is lit. Replay any level to push your score higher."}
           </p>
         </div>
-        <dl className="apron flex flex-wrap gap-x-8 gap-y-3 px-6 py-4">
-          <div>
-            <dt className="label text-cabinet-200">Score</dt>
-            <dd className="tabular condensed text-2xl font-extrabold text-sun-400">{formatScore(me.total)}</dd>
-          </div>
-          <div>
-            <dt className="label text-cabinet-200">Cleared</dt>
-            <dd className="tabular condensed text-2xl font-extrabold">
+        <div className="w-full md:w-[26rem]">
+          <StatusDisplay
+            name={me.user.name}
+            total={me.total}
+            lines={[
+              `${cleared} OF ${LEVELS.length} CLEARED`,
+              `${lamps} OF ${LEVELS.length * 3} LAMPS`,
+              `RANK ${rank.toUpperCase()}`,
+              me.place ? `TABLE PLACE ${me.place}` : "NOT ON THE TABLE YET",
+            ].join("|")}
+          />
+          {/* The display takes turns showing these. Here they are all at once for anyone not watching it. */}
+          <dl className="sr-only">
+            <dt>Cleared</dt>
+            <dd>
               {cleared} of {LEVELS.length}
             </dd>
-          </div>
-          <div>
-            <dt className="label text-cabinet-200">Lamps</dt>
-            <dd className="tabular condensed text-2xl font-extrabold">
+            <dt>Lamps</dt>
+            <dd>
               {lamps} of {LEVELS.length * 3}
             </dd>
-          </div>
-          <div>
-            <dt className="label text-cabinet-200">Rank</dt>
-            <dd className="condensed text-2xl font-extrabold">{rankTitle(cleared, LEVELS.length)}</dd>
-          </div>
-          <div>
-            <dt className="label text-cabinet-200">Table place</dt>
-            <dd className="tabular condensed text-2xl font-extrabold">{me.place ?? "Unranked"}</dd>
-          </div>
-        </dl>
+            <dt>Rank</dt>
+            <dd>{rank}</dd>
+            <dt>Table place</dt>
+            <dd>{me.place ?? "Unranked"}</dd>
+          </dl>
+        </div>
       </div>
 
       <div className="mt-10 space-y-6">
@@ -156,7 +175,13 @@ export function Playfield() {
           const done = levels.filter((level) => progress[level.id]).length;
           const dark = done === 0 && !levels.some((level) => level.id === nextId);
           return (
-            <section key={tier.id} aria-labelledby={`zone-${tier.id}`} className="apron px-5 py-6 sm:px-7">
+            <section
+              key={tier.id}
+              aria-labelledby={`zone-${tier.id}`}
+              className="apron apron-keyed px-5 py-6 sm:px-7"
+              // The pinstripe takes the zone's colour once the player has reached the zone.
+              style={dark ? undefined : ({ "--key": ZONE_KEY[tier.id] } as CSSProperties)}
+            >
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                 <h2 id={`zone-${tier.id}`} className={`display text-2xl ${dark ? "text-cabinet-300" : ZONE_TEXT[tier.id]}`}>
                   {tier.name}

@@ -27,7 +27,7 @@ export function SoundToggle() {
 
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <Link href="/" className={`lettering inline-block text-[1.35rem] ${className}`} aria-label="Runtime Rush, home">
+    <Link href="/" className={`lettering lettering-sm inline-block text-[1.35rem] ${className}`} aria-label="Runtime Rush, home">
       Runtime Rush
     </Link>
   );

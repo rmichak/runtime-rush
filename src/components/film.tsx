@@ -25,7 +25,7 @@ const BAR: Record<Tone, string> = {
 const paint = (tone: Tone | undefined) => (tone ? TONE[tone] : PLAIN);
 
 function PartLabel({ children }: { children?: string }) {
-  return children ? <p className="label mb-1.5 text-[0.72rem] text-ink-soft">{children}</p> : null;
+  return children ? <p className="label mb-1.5 text-[0.75rem] text-ink-soft">{children}</p> : null;
 }
 
 /** The names of the pointers sitting under one position. */
@@ -34,7 +34,7 @@ function Pointers({ names }: { names: string[] }) {
     <div className="flex min-h-9 flex-col items-center pt-0.5 text-flame-700">
       {names.length > 0 && <ArrowUp size={13} strokeWidth={3} aria-hidden />}
       {names.map((name) => (
-        <span key={name} className="label text-[0.66rem] leading-none tracking-wide">
+        <span key={name} className="label text-[0.75rem] leading-none tracking-wide">
           {name}
         </span>
       ))}
@@ -60,18 +60,18 @@ function Cells({ part }: { part: Extract<Part, { kind: "cells" }> }) {
         {part.values.map((value, i) => (
           <div key={i} className="flex flex-col items-center">
             <span
-              className={`grid h-10 min-w-10 place-items-center rounded-md border-2 px-2 font-mono text-[0.95rem] font-semibold transition-colors duration-200 ${paint(part.tones?.[i])}`}
+              className={`grid h-10 min-w-10 place-items-center rounded-md border-2 px-2 font-mono text-[0.9375rem] font-semibold transition-colors duration-200 ${paint(part.tones?.[i])}`}
             >
               {value === " " ? <span className="sr-only">space</span> : value}
             </span>
-            {part.index && <span className="tabular mt-0.5 text-[0.7rem] leading-none text-ink-soft">{i}</span>}
+            {part.index && <span className="tabular mt-0.5 text-[0.75rem] leading-none text-ink-soft">{i}</span>}
             {hasPointers && <Pointers names={namesAt(part.pointers, i)} />}
           </div>
         ))}
         {pastEnd.length > 0 && (
           <div className="flex flex-col items-center">
             <span className="h-10 min-w-10 rounded-md border-2 border-dashed border-ink/30" />
-            {part.index && <span className="mt-0.5 text-[0.7rem] leading-none text-ink-soft">end</span>}
+            {part.index && <span className="mt-0.5 text-[0.75rem] leading-none text-ink-soft">end</span>}
             <Pointers names={pastEnd} />
           </div>
         )}
@@ -102,7 +102,7 @@ function Bars({ part }: { part: Extract<Part, { kind: "bars" }> }) {
                 style={{ height: `${(Math.max(0, value) / top) * 100}%`, minHeight: value > 0 ? 4 : 2 }}
               />
             </div>
-            <span className="tabular mt-1 font-mono text-[0.8rem] font-semibold leading-none text-ink">{value}</span>
+            <span className="tabular mt-1 font-mono text-[0.8125rem] font-semibold leading-none text-ink">{value}</span>
             {hasPointers && <Pointers names={namesAt(part.pointers, i)} />}
           </div>
         ))}
@@ -139,7 +139,7 @@ function Grid({ part }: { part: Extract<Part, { kind: "grid" }> }) {
             {row.map((value, c) => (
               <span
                 key={c}
-                className={`grid h-[1.9rem] place-items-center rounded-[5px] border-2 px-1 font-mono text-[0.8rem] font-semibold transition-colors duration-200 ${paint(part.tones?.[`${r},${c}`])}`}
+                className={`grid h-[1.9rem] place-items-center rounded-[5px] border-2 px-1 font-mono text-[0.8125rem] font-semibold transition-colors duration-200 ${paint(part.tones?.[`${r},${c}`])}`}
               >
                 {value}
               </span>
@@ -160,7 +160,7 @@ function Dict({ part }: { part: Extract<Part, { kind: "map" }> }) {
         {part.entries.map(([key, value]) => (
           <span
             key={String(key)}
-            className={`inline-flex items-center gap-1 rounded-md border-2 px-2 py-1 font-mono text-[0.85rem] font-semibold transition-colors duration-200 ${paint(part.tones?.[String(key)])}`}
+            className={`inline-flex items-center gap-1 rounded-md border-2 px-2 py-1 font-mono text-[0.8125rem] font-semibold transition-colors duration-200 ${paint(part.tones?.[String(key)])}`}
           >
             {key}
             <ArrowRight size={12} strokeWidth={3} aria-hidden />
@@ -198,8 +198,8 @@ function Intervals({ part }: { part: Extract<Part, { kind: "intervals" }> }) {
 function Value({ part }: { part: Extract<Part, { kind: "text" }> }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="label text-[0.72rem] text-ink-soft">{part.label}</span>
-      <span className={`rounded-md border-2 px-2 py-0.5 font-mono text-[0.9rem] font-semibold transition-colors duration-200 ${paint(part.tone)}`}>
+      <span className="label text-[0.75rem] text-ink-soft">{part.label}</span>
+      <span className={`rounded-md border-2 px-2 py-0.5 font-mono text-[0.9375rem] font-semibold transition-colors duration-200 ${paint(part.tone)}`}>
         {part.value}
       </span>
     </span>

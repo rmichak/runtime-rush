@@ -9,8 +9,8 @@ import { PrimerBody } from "./primer";
 export function ManualIndex() {
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:py-14">
-      <h1 className="heading text-[clamp(2.2rem,6vw,3.25rem)]">The manual</h1>
-      <p className="mt-3 max-w-[58ch] text-lg text-cabinet-200">
+      <h1 className="lettering origin-left -rotate-2 text-[clamp(2.4rem,6vw,3.5rem)]">The manual</h1>
+      <p className="mt-6 max-w-[58ch] text-lg text-cabinet-200">
         Short pages on the ideas the levels are built from. Each one explains the idea in plain words, shows it in
         Python, animates it, and links to more reading. None of them solves a level. Read them any time: nothing here is
         timed.

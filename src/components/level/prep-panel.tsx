@@ -38,7 +38,7 @@ export function PrepPanel({ level, techniqueOpen, intro }: PrepPanelProps) {
             {techniqueOpen ? (
               <PrimerFold primer={technique} tag="The technique" />
             ) : (
-              <p className="flex items-start gap-3 rounded-xl border-2 border-dashed border-ink/35 px-4 py-3 text-[0.95rem] text-ink-soft">
+              <p className="flex items-start gap-3 rounded-xl border-2 border-dashed border-ink/35 px-4 py-3 text-[0.9375rem] text-ink-soft">
                 <Lock size={18} strokeWidth={2.75} aria-hidden className="mt-0.5 flex-none" />
                 <span>
                   One more page covers the technique this level is built around. It opens here when you light the Pattern
@@ -49,7 +49,7 @@ export function PrepPanel({ level, techniqueOpen, intro }: PrepPanelProps) {
           </li>
         )}
       </ul>
-      <p className="mt-5 text-[0.95rem] text-ink-soft">
+      <p className="mt-5 text-[0.9375rem] text-ink-soft">
         Every page is in{" "}
         <Link href="/manual" target="_blank" className="font-semibold text-ink underline decoration-ink/40 underline-offset-4 hover:decoration-ink">
           the manual

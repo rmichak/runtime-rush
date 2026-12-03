@@ -18,7 +18,7 @@ function Reply({ text }: { text: string }) {
     <div className="space-y-2">
       {parts.map((part, i) =>
         i % 2 === 1 ? (
-          <pre key={i} className="overflow-x-auto rounded-md bg-cabinet-950 px-3 py-2 font-mono text-[0.85rem] text-cream-50">
+          <pre key={i} className="overflow-x-auto rounded-md bg-cabinet-950 px-3 py-2 font-mono text-[0.8125rem] text-cream-50">
             {part.trimEnd()}
           </pre>
         ) : (
@@ -104,7 +104,7 @@ export function OperatorChat({ levelId, getContext }: OperatorChatProps) {
                 <button
                   type="button"
                   onClick={() => void send(opener)}
-                  className="rounded-full border-2 border-ink bg-white px-3.5 py-1.5 text-[0.95rem] font-semibold transition-colors hover:bg-sun-200"
+                  className="rounded-full border-2 border-ink bg-white px-3.5 py-1.5 text-[0.9375rem] font-semibold transition-colors hover:bg-sun-200"
                 >
                   {opener}
                 </button>
@@ -119,7 +119,7 @@ export function OperatorChat({ levelId, getContext }: OperatorChatProps) {
             </p>
           ) : (
             <div key={i} className="mr-8 w-fit max-w-[92%] rounded-xl rounded-bl-sm border-2 border-ink bg-white px-3.5 py-2.5 font-medium">
-              <p className="label mb-1 text-[0.68rem] text-flame-700">The Operator</p>
+              <p className="label mb-1 text-[0.75rem] text-flame-700">The Operator</p>
               {turn.content ? <Reply text={turn.content} /> : <p className="text-ink-soft [animation:blink_1s_steps(1,end)_infinite]">Thinking</p>}
             </div>
           ),

@@ -120,6 +120,13 @@
   color: var(--color-sun-400);
 }
 
+/* The wordmark in the top rail. Five layers of shade turn to mud at this size, so it gets two. */
+.lettering-sm {
+  text-shadow:
+    0.07em 0.07em 0 var(--color-flame-500),
+    0.13em 0.13em 0 var(--color-ink);
+}
+
 /* Plain display word, no outline: zone names, callouts on cream. */
 .display {
   font-family: var(--font-display);
@@ -171,13 +178,19 @@
     0 14px 26px -12px oklch(0.1 0.05 268 / 0.75);
 }
 
-/* The metal apron: dark cobalt panels that hold controls. */
+/* The apron: dark cobalt panels that hold controls. Flat ink, like the rest of the print. */
 .apron {
   background: var(--color-cabinet-900);
   border: 2px solid var(--color-ink);
   border-radius: 14px;
+  box-shadow: 0 14px 26px -14px oklch(0.1 0.05 268 / 0.8);
+}
+
+/* An apron with the rule card's printed pinstripe. Set --key to a zone's colour to light it. */
+.apron-keyed {
   box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.1),
+    inset 0 0 0 5px var(--color-cabinet-900),
+    inset 0 0 0 6.5px var(--key, var(--color-cabinet-600)),
     0 14px 26px -14px oklch(0.1 0.05 268 / 0.8);
 }
 
@@ -192,14 +205,30 @@
     0 1px 0 oklch(1 0 0 / 0.14);
 }
 
-/* Sunburst rays behind the title, as on a backglass. */
+/* Sunburst rays, as on a backglass. They start behind the lettering they belong to. */
 .sunburst {
+  --ox: 50%;
+  --oy: 24%;
   background: repeating-conic-gradient(
-    from -4deg at 50% 62%,
-    var(--color-cabinet-700) 0deg 7deg,
+    from -4deg at var(--ox) var(--oy),
+    var(--color-cabinet-600) 0deg 7deg,
     var(--color-cabinet-800) 7deg 14deg
   );
-  mask-image: radial-gradient(ellipse 75% 85% at 50% 62%, black 30%, transparent 78%);
+  mask-image: radial-gradient(ellipse 80% 90% at var(--ox) var(--oy), black 12%, transparent 76%);
+}
+
+@media (min-width: 64rem) {
+  /* Two columns: the title sits in the left one. */
+  .sunburst {
+    --ox: 27%;
+    --oy: 36%;
+  }
+}
+
+/* Rays behind a centred headline near the top of its box. */
+.sunburst.sunburst-high {
+  --ox: 50%;
+  --oy: 26%;
 }
 
 /* ---------- Controls ---------- */
@@ -612,5 +641,17 @@ samp,
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* A lamp that would flash stays lit instead, with a ring so it still stands apart from the others. */
+  .lamp[data-flash="true"] {
+    animation: none !important;
+    color: var(--color-ink);
+    background: radial-gradient(circle at 35% 28%, oklch(1 0 0), var(--c) 42%, oklch(from var(--c) calc(l * 0.78) c h));
+    box-shadow:
+      inset 0 0 0 2px oklch(1 0 0 / 0.4),
+      0 0 16px 1px color-mix(in oklch, var(--c) 65%, transparent);
+    outline: 3px solid var(--color-cream-50);
+    outline-offset: 3px;
   }
 }

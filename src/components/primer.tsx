@@ -39,7 +39,7 @@ function highlight(line: string, key: number): ReactNode {
 export function PythonCode({ code }: { code: string }) {
   const lines = useMemo(() => code.split("\n").map(highlight), [code]);
   return (
-    <pre className="overflow-x-auto rounded-lg border-2 border-ink bg-cabinet-950 px-3 py-3 font-mono text-[0.76rem] leading-normal text-cream-50 sm:px-3.5 sm:text-[0.84rem]">
+    <pre className="overflow-x-auto rounded-lg border-2 border-ink bg-cabinet-950 px-3 py-3 font-mono text-[0.75rem] leading-normal text-cream-50 sm:px-3.5 sm:text-[0.8125rem]">
       <code>{lines}</code>
     </pre>
   );
@@ -55,7 +55,7 @@ export function PrimerBody({ primer }: { primer: Primer }) {
       <div className="mt-6 space-y-4">
         {primer.snippets.map((snippet) => (
           <figure key={snippet.caption}>
-            <figcaption className="label mb-1.5 text-[0.74rem] text-ink-soft">{snippet.caption}</figcaption>
+            <figcaption className="label mb-1.5 text-[0.75rem] text-ink-soft">{snippet.caption}</figcaption>
             <PythonCode code={snippet.code} />
           </figure>
         ))}
@@ -106,9 +106,9 @@ export function PrimerFold({ primer, tag }: { primer: Primer; tag?: string }) {
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-baseline gap-x-2.5">
             <span className="condensed text-lg leading-tight font-extrabold uppercase tracking-wide">{primer.title}</span>
-            {tag && <span className="label rounded-full bg-sun-400 px-2 py-0.5 text-[0.66rem]">{tag}</span>}
+            {tag && <span className="label rounded-full bg-sun-400 px-2 py-0.5 text-[0.75rem]">{tag}</span>}
           </span>
-          <span className="mt-0.5 block text-[0.95rem] leading-snug text-ink-soft">{primer.gist}</span>
+          <span className="mt-0.5 block text-[0.9375rem] leading-snug text-ink-soft">{primer.gist}</span>
         </span>
         <ChevronDown size={22} strokeWidth={3} aria-hidden className="flex-none transition-transform duration-200 group-open:rotate-180" />
       </summary>

@@ -106,12 +106,13 @@ export function Debrief({ level, result, onReplay }: DebriefProps) {
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="debrief-title" className="fixed inset-0 z-50 overflow-y-auto bg-cabinet-950/95">
-      <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
+      <div className="sunburst sunburst-high pointer-events-none absolute inset-x-0 top-0 h-[36rem]" aria-hidden />
+      <div className="relative mx-auto max-w-3xl px-4 py-10 sm:py-14">
         <h2 id="debrief-title" className="lettering lettering-sun pop -rotate-2 text-center text-[clamp(2.8rem,10vw,5rem)]">
           {VERDICT[sheet.lamps]}
         </h2>
 
-        <div className="mx-auto mt-9 max-w-xl">
+        <div className="mx-auto mt-9 max-w-[33.125rem]">
           <BonusCount sheet={sheet} onDone={finish} />
         </div>
 
@@ -169,7 +170,7 @@ export function Debrief({ level, result, onReplay }: DebriefProps) {
                   <Link
                     href={`/manual/${primer.id}`}
                     target="_blank"
-                    className="text-[0.95rem] font-semibold text-ink underline decoration-ink/40 underline-offset-4 hover:decoration-ink"
+                    className="text-[0.9375rem] font-semibold text-ink underline decoration-ink/40 underline-offset-4 hover:decoration-ink"
                   >
                     Read the manual page
                     <span className="sr-only"> on {primer.title} (opens in a new tab)</span>

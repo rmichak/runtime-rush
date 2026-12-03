@@ -69,7 +69,7 @@ export function Landing() {
               Classic interview problems in Python, played like pinball. Your score drains while you think, hints cost
               points, and the tutor will never just hand you the answer.
             </p>
-            <div className="mt-8 max-w-[34rem]">
+            <div className="mt-8 max-w-[33.125rem]">
               <AttractDisplay champion={champion} />
             </div>
           </div>
@@ -124,14 +124,14 @@ export function Landing() {
             <Rule
               title="The Operator never plays your ball"
               demo={
-                <figure className="space-y-2 text-[0.95rem]">
+                <figure className="space-y-2 text-[0.9375rem]">
                   <p className="ml-6 rounded-xl rounded-br-sm border-2 border-ink bg-cabinet-700 px-3 py-2 font-medium text-cream-50">
                     just give me the code
                   </p>
                   <p className="mr-6 rounded-xl rounded-bl-sm border-2 border-ink bg-white px-3 py-2 font-medium">
                     Not my ball to play. What does your loop do when the number is 15?
                   </p>
-                  <figcaption className="label text-[0.7rem] text-ink-soft">Sample exchange</figcaption>
+                  <figcaption className="label text-[0.75rem] text-ink-soft">Sample exchange</figcaption>
                 </figure>
               }
             >
@@ -153,8 +153,7 @@ export function Landing() {
             Five zones, {LEVELS.length} levels, one at a time
           </h2>
           <p className="mt-3 max-w-[60ch] text-lg text-cabinet-200">
-            Clear a level to light its lamp and open the next. The climb starts at the very beginning and ends on the
-            problems people brag about solving.
+            Clear a level to light its lamp and open the next. The climb starts at FizzBuzz and ends on N-Queens.
           </p>
           <ol className="mt-10">
             {TIERS.map((tier) => (
@@ -195,7 +194,7 @@ export function Landing() {
       {/* The close */}
       <section className="relative overflow-hidden border-t-2 border-ink bg-sun-400 text-ink">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-10 gap-y-6 px-4 py-12 sm:px-6">
-          <h2 className="display text-[clamp(1.8rem,4.6vw,3rem)]">The clock is already running</h2>
+          <h2 className="display text-[clamp(1.8rem,4.6vw,3rem)]">The clock starts when you launch</h2>
           <a href="#start" className="btn btn-flame px-9 text-base">
             Press start
           </a>
