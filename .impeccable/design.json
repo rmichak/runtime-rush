@@ -115,7 +115,7 @@
       { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "The one easing for every mechanical move." },
       { "name": "press", "value": "90ms", "purpose": "Button cap travel." },
       { "name": "lamp-switch", "value": "220ms", "purpose": "A lamp turning on or off outside a flash." },
-      { "name": "lamp-flash", "value": "1.15s steps(1, end) infinite", "purpose": "Next or armed lamp. Holds lit with a cream ring under reduced motion." },
+      { "name": "lamp-flash", "value": "1.15s steps(1, end) infinite", "purpose": "Next lamp, or a lamp whose purchase is on its way. Holds lit with a cream ring under reduced motion." },
       { "name": "target-drop", "value": "240ms", "purpose": "A passed test's plate dropping into its slot." },
       { "name": "rattle", "value": "320ms", "purpose": "A failed target." },
       { "name": "nudge", "value": "520ms", "purpose": "The whole level screen takes a shove on a wrong run." },
@@ -148,12 +148,12 @@
       "css": ".ds-btn2 { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.7rem 1.35rem; border: 2px solid var(--color-ink); border-radius: 999px; background: var(--color-cabinet-600); color: var(--color-cream-50); font-family: var(--font-sans); font-stretch: 82%; font-weight: 800; font-size: 0.9375rem; line-height: 1; letter-spacing: 0.07em; text-transform: uppercase; cursor: pointer; box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.3), 0 5px 0 var(--color-cabinet-900), 0 5px 0 2px var(--color-ink), 0 14px 18px -8px oklch(0.1 0.05 268 / 0.8); transition: transform 90ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 90ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms; } .ds-btn2:hover { filter: brightness(1.08); } .ds-btn2:active { transform: translateY(4px); box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.2), 0 1px 0 var(--color-cabinet-900), 0 1px 0 2px var(--color-ink), 0 4px 8px -4px oklch(0.1 0.05 268 / 0.8); } .ds-btn2:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 3px; }"
     },
     {
-      "name": "Hint Button (cream, armed flame)",
+      "name": "Hint Button (cream)",
       "kind": "button",
       "refersTo": "button-cream",
-      "description": "Small cream button on a card. Hover shows the armed flame face used for the second, spending press.",
+      "description": "Small cream button on a card that states the price. One press buys the hint.",
       "html": "<button class=\"ds-btn-hint\">Buy for 5,000</button>",
-      "css": ".ds-btn-hint { --face: var(--color-cream-100); --side: var(--color-cream-300); display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.5rem 0.95rem; border: 2px solid var(--color-ink); border-radius: 999px; background: var(--face); color: var(--color-ink); font-family: var(--font-sans); font-stretch: 82%; font-weight: 800; font-size: 0.8125rem; line-height: 1; letter-spacing: 0.07em; text-transform: uppercase; cursor: pointer; box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.3), 0 3px 0 var(--side), 0 3px 0 2px var(--color-ink), 0 8px 12px -6px oklch(0.1 0.05 268 / 0.8); transition: transform 90ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms; } .ds-btn-hint:hover { --face: var(--color-flame-600); --side: var(--color-flame-700); color: var(--color-cream-50); } .ds-btn-hint:active { transform: translateY(2px); } .ds-btn-hint:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 3px; }"
+      "css": ".ds-btn-hint { --face: var(--color-cream-100); --side: var(--color-cream-300); display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.5rem 0.95rem; border: 2px solid var(--color-ink); border-radius: 999px; background: var(--face); color: var(--color-ink); font-family: var(--font-sans); font-stretch: 82%; font-weight: 800; font-size: 0.8125rem; line-height: 1; letter-spacing: 0.07em; text-transform: uppercase; cursor: pointer; box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.3), 0 3px 0 var(--side), 0 3px 0 2px var(--color-ink), 0 8px 12px -6px oklch(0.1 0.05 268 / 0.8); transition: transform 90ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms; } .ds-btn-hint:hover { filter: brightness(1.08); } .ds-btn-hint:active { transform: translateY(2px); } .ds-btn-hint:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 3px; }"
     },
     {
       "name": "Rule Card with Field",

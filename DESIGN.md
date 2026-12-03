@@ -177,7 +177,7 @@ Screen-print inks on a cobalt cabinet: one dominant ground, two loud inks (sunbu
 
 ### Secondary
 - **Sunburst Yellow** (`sun-400`): lit lamps, the start button, the current nav item, focus rings, text selection, scores set in text, anything won. `sun-700` is the yellow button's side wall. A full-bleed `sun-400` band with ink type closes the landing page.
-- **Flame Red** (`flame-600`): the pinstripe on every cream card and the armed "spend" button. `flame-500` is the block shade on lettering and a failed target. `flame-700` is flame as text on cream (errors, prices, pointer names). `flame-400` is flame as text or pinstripe on cobalt.
+- **Flame Red** (`flame-600`): the pinstripe on every cream card and the button that commits ("Press start" on the yellow band). `flame-500` is the block shade on lettering and a failed target. `flame-700` is flame as text on cream (errors, prices, pointer names). `flame-400` is flame as text or pinstripe on cobalt.
 
 ### Tertiary
 - **Insert colours**, one per zone, defined once in `src/components/zone.ts` as a lamp, a text colour and a pinstripe value: zone 1 **Jade**, zone 2 **Sunburst**, zone 3 **Plasma**, zone 4 **Flame**, zone 5 **Violet**. Jade also means "passed" (a dropped target's lamp, "Paid" in `jade-700` on cream).
@@ -257,7 +257,7 @@ The starburst (a sixteen-point yellow star with an ink outline) is the one ornam
 ### Buttons
 Moulded arcade buttons: tactile, capped, and loud.
 - **Shape:** full pill, 2px ink border, 2.75rem minimum height, padding 0.7rem by 1.35rem. Condensed caps (Archivo 800 at 82% width, 0.9375rem, 0.07em).
-- **Faces:** cobalt (default, neutral actions), **sun** (the primary action on any screen: start, launch, run, continue), **flame** (spending or committing: the armed hint, "Press start" on the yellow band), **cream** (quiet actions on a cream card: step controls, an unarmed hint).
+- **Faces:** cobalt (default, neutral actions), **sun** (the primary action on any screen: start, launch, run, continue), **flame** (committing: "Press start" on the yellow band), **cream** (quiet actions on a cream card: step controls, buying a hint).
 - **Hover / Press:** hover brightens the face 8%. Press moves the cap down 4px and collapses the side wall to 1px in 90ms. Disabled desaturates and darkens; it does not fade.
 - **Small:** 2.25rem high, 0.8125rem type, 3px wall, 2px travel. For rails, hint rows and step controls.
 - **Text links:** on cobalt, `.link` (pale cobalt, underlined, turns yellow on hover). On cream, semibold ink with a 40% ink underline that goes solid on hover.
@@ -280,7 +280,7 @@ The top rail is a `cabinet-900` bar with a 2px ink bottom rule. Nav items are la
 A circle of tinted plastic with a 2px ink border. Set its colour with a lamp colour class (jade, sun, plasma, flame, violet, cream, cobalt). Three states:
 - **Unlit:** the colour darkened along its own hue, never mixed toward ink.
 - **Lit** (`data-lit`): white hot spot top-left, full colour, glow, ink content.
-- **Flashing** (`data-flash`): hard on and off every 1.15s, no fade. Means "this is next" or "armed".
+- **Flashing** (`data-flash`): hard on and off every 1.15s, no fade. Means "this is next" or "working on it".
 
 Lamps always sit beside a text label or carry an accessible name; colour and light are never the only signal.
 
@@ -296,7 +296,7 @@ The signature component (`src/components/dmd.tsx`). A canvas painted dot by dot 
 One per test (`src/components/level/target.tsx`): a small lamp above a cream plate standing in a dark slot. Up shows the test's number (or "?" for a hidden test). On pass the plate drops 84% into the slot with a check and the lamp lights jade. On fail the plate turns flame with a cross, rattles once, and the lamp lights flame. The selected target gets a yellow outline.
 
 ### Hint Rack
-A list of white rows on a rule card (`src/components/level/hint-rack.tsx`): lamp, condensed name and one-line pitch, then a small button. Buying takes two presses: the first arms the hint (cream button turns flame and reads "Spend", lamp flashes, disarms after 5 seconds), the second spends. A bought hint lights its lamp, reads "Paid" in jade, and opens its content below a divider.
+A list of white rows on a rule card (`src/components/level/hint-rack.tsx`): lamp, condensed name and one-line pitch, then a small cream button that states the price ("Buy for 20,000"). One press buys: the lamp flashes while the purchase is on its way, then lights, the row reads "Paid" in jade, and the hint opens below a divider and scrolls into view. If the purchase fails, the reason appears at the top of the rack and nothing is spent.
 
 ### Step-Through Animations
 Films (`src/components/film.tsx`) draw data as outlined cells in mono type on a cream card, coloured by tone, with pointer names in flame labels above. Controls are small cream previous and next buttons around a small yellow play button, with a step count in the label style. Cells change colour in 200ms; nothing slides unless the data moved.

@@ -153,6 +153,7 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
   const [selected, setSelected] = useState<number | null>(null);
   const [busy, setBusy] = useState<"run" | "submit" | "hint" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [hintError, setHintError] = useState<string | null>(null);
   const [cleared, setCleared] = useState<ClearResult | null>(null);
   const [fresh, setFresh] = useState<HintKind | null>(null);
   const [nudging, setNudging] = useState(false);
@@ -274,6 +275,7 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
     async (kind: HintKind) => {
       if (busy) return;
       setBusy("hint");
+      setHintError(null);
       try {
         const data = await api<{ attempt: Attempt }>("/api/attempt/hint", { levelId, kind });
         setAttempt(data.attempt);
@@ -288,7 +290,7 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
           window.setTimeout(() => setTab("explainer"), 950);
         }
       } catch (error) {
-        setNotice(error instanceof ApiError ? error.message : "The machine jammed. Try that again.");
+        setHintError(error instanceof ApiError ? error.message : "The machine jammed, so nothing was spent. Try that again.");
       }
       setBusy(null);
     },
@@ -443,6 +445,7 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
                 level={level}
                 bought={bought}
                 fresh={fresh}
+                error={hintError}
                 busy={busy !== null}
                 onBuy={(kind) => void buy(kind)}
                 onOpenXray={() => {

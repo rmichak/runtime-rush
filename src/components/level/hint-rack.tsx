@@ -4,7 +4,7 @@ import { ScanLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PATTERNS, patternOf, tierOf } from "@/content/tiers";
 import type { Level } from "@/content/types";
-import { useReducedMotion } from "@/lib/client/motion";
+import { prefersReducedMotion, useReducedMotion } from "@/lib/client/motion";
 import { play } from "@/lib/client/sound";
 import { HINTS, HINT_ORDER, formatScore, hintCost, type HintKind } from "@/lib/scoring";
 import { inline } from "./prose";
@@ -66,20 +66,23 @@ interface HintRackProps {
   /** The hint bought a moment ago, which gets its reveal animation. */
   fresh: HintKind | null;
   busy: boolean;
+  /** Why the last purchase did not go through, shown where the player is looking. */
+  error: string | null;
   onBuy: (kind: HintKind) => void;
   onOpenXray: () => void;
 }
 
-/** Four hints for sale. The first press arms a hint and shows its price; the second spends the points. */
-export function HintRack({ level, bought, fresh, busy, onBuy, onOpenXray }: HintRackProps) {
-  const [armed, setArmed] = useState<HintKind | null>(null);
+/** Four hints for sale. The button states the price, and one press buys the hint and opens it. */
+export function HintRack({ level, bought, fresh, busy, error, onBuy, onOpenXray }: HintRackProps) {
+  // The hint whose button was pressed last, so its lamp can flash while the purchase is on its way.
+  const [asked, setAsked] = useState<HintKind | null>(null);
   const base = tierOf(level.tier).base;
 
+  // A hint that was just bought opens below its row, which can be off the bottom of the panel.
   useEffect(() => {
-    if (!armed) return;
-    const timer = window.setTimeout(() => setArmed(null), 5000);
-    return () => window.clearTimeout(timer);
-  }, [armed]);
+    if (!fresh) return;
+    document.getElementById(`hint-${fresh}`)?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, [fresh]);
 
   return (
     <div>
@@ -87,15 +90,18 @@ export function HintRack({ level, bought, fresh, busy, onBuy, onOpenXray }: Hint
         Each hint takes a cut of this level&apos;s {formatScore(base)}. Clear the level with none and you keep a{" "}
         {formatScore(base * 0.1)} bonus.
       </p>
+      <p role="alert" className={`mt-3 font-semibold text-flame-700 ${error ? "" : "hidden"}`}>
+        {error}
+      </p>
       <ul className="mt-4 space-y-3">
         {HINT_ORDER.map((kind) => {
           const owned = bought.includes(kind);
-          const isArmed = armed === kind;
+          const buying = busy && asked === kind;
           const cost = formatScore(hintCost(base, kind));
           return (
-            <li key={kind} className="rounded-xl border-2 border-ink bg-white">
+            <li key={kind} id={`hint-${kind}`} className="scroll-mb-4 rounded-xl border-2 border-ink bg-white">
               <div className="flex items-center gap-3 px-3.5 py-3">
-                <span className="lamp lamp-sun size-7" data-lit={owned} data-flash={isArmed} />
+                <span className="lamp lamp-sun size-7" data-lit={owned} data-flash={buying} />
                 <div className="min-w-0 flex-1">
                   <h3 className="condensed text-lg leading-tight font-extrabold uppercase tracking-wide">{HINTS[kind].name}</h3>
                   <p className="text-[0.9375rem] leading-snug text-ink-soft">{HINTS[kind].pitch}</p>
@@ -106,19 +112,14 @@ export function HintRack({ level, bought, fresh, busy, onBuy, onOpenXray }: Hint
                   <button
                     type="button"
                     disabled={busy}
-                    className={`btn btn-sm ${isArmed ? "btn-flame" : "btn-cream"}`}
-                    aria-label={isArmed ? `Spend ${cost} on the ${HINTS[kind].name}` : `Buy the ${HINTS[kind].name} for ${cost}`}
+                    className="btn btn-sm btn-cream"
+                    aria-label={`Buy the ${HINTS[kind].name} for ${cost}`}
                     onClick={() => {
-                      if (isArmed) {
-                        setArmed(null);
-                        onBuy(kind);
-                      } else {
-                        setArmed(kind);
-                        play("tick");
-                      }
+                      setAsked(kind);
+                      onBuy(kind);
                     }}
                   >
-                    {isArmed ? `Spend ${cost}` : `Buy for ${cost}`}
+                    {buying ? "Buying" : `Buy for ${cost}`}
                   </button>
                 )}
               </div>
