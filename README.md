@@ -44,7 +44,7 @@ To turn everything on, copy `.env.example` to `.env.local` and fill it in:
 | Variable | What it does |
 | --- | --- |
 | `ANTHROPIC_API_KEY` | Powers the Operator. |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Stores players, progress and high scores. `KV_REST_API_URL` and `KV_REST_API_TOKEN` are read as well. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Stores players, progress and high scores. `KV_REST_API_URL` and `KV_REST_API_TOKEN` are read as well. Keys are prefixed `rr:` in production and `rr-dev:` elsewhere, so the database can be shared. |
 | `TUTOR_MODEL` | Optional. The model the Operator uses. Defaults to `claude-opus-5-5`. |
 | `TUTOR_DAILY_CAP` | Optional. Tutor messages answered per day across all players. Defaults to 300. |
 | `TUTOR_PLAYER_DAILY_LIMIT` | Optional. Tutor messages per player per day. Defaults to 60. |

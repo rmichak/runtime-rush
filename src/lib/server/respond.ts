@@ -31,7 +31,19 @@ export async function body(request: Request): Promise<Record<string, unknown>> {
   }
 }
 
-/** Best guess at the caller's address, for rate limits only. */
+/**
+ * The caller's address, for rate limits only.
+ *
+ * Vercel sets x-real-ip itself and rewrites x-forwarded-for, so a caller cannot
+ * forge either there. Off Vercel the first x-forwarded-for entry is whatever the
+ * caller typed, so only the last hop, the one our own proxy added, is used.
+ */
 export function callerAddress(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const real = request.headers.get("x-real-ip")?.trim();
+  if (real) return real;
+  const hops = (request.headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((hop) => hop.trim())
+    .filter(Boolean);
+  return hops.at(-1) ?? "local";
 }

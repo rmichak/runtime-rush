@@ -26,51 +26,59 @@ export interface Store {
   zcard(key: string): Promise<number>;
 }
 
+/**
+ * Every key is namespaced. The game can then share a Redis database without
+ * colliding with anything else in it, and test players created on a developer's
+ * machine or a preview deployment never land on the live high-score table.
+ */
+const NAMESPACE = process.env.VERCEL_ENV === "production" ? "rr:" : "rr-dev:";
+const k = (key: string): string => NAMESPACE + key;
+
 function upstash(url: string, token: string): Store {
   const redis = new Redis({ url, token });
   return {
-    get: <T>(key: string) => redis.get<T>(key),
+    get: <T>(key: string) => redis.get<T>(k(key)),
     async set(key, value, ttlSeconds) {
-      if (ttlSeconds) await redis.set(key, value, { ex: ttlSeconds });
-      else await redis.set(key, value);
+      if (ttlSeconds) await redis.set(k(key), value, { ex: ttlSeconds });
+      else await redis.set(k(key), value);
     },
     async setIfAbsent(key, value, ttlSeconds) {
       const out = ttlSeconds
-        ? await redis.set(key, value, { nx: true, ex: ttlSeconds })
-        : await redis.set(key, value, { nx: true });
+        ? await redis.set(k(key), value, { nx: true, ex: ttlSeconds })
+        : await redis.set(k(key), value, { nx: true });
       return out === "OK";
     },
     async del(key) {
-      await redis.del(key);
+      await redis.del(k(key));
     },
     async incr(key, ttlSeconds) {
-      const count = await redis.incr(key);
-      if (count === 1) await redis.expire(key, ttlSeconds);
+      const count = await redis.incr(k(key));
+      if (count === 1) await redis.expire(k(key), ttlSeconds);
       return count;
     },
-    hget: <T>(key: string, field: string) => redis.hget<T>(key, field),
+    hget: <T>(key: string, field: string) => redis.hget<T>(k(key), field),
     async hset(key, field, value) {
-      await redis.hset(key, { [field]: value });
+      await redis.hset(k(key), { [field]: value });
     },
     async hgetall<T>(key: string) {
-      return ((await redis.hgetall(key)) ?? {}) as Record<string, T>;
+      return ((await redis.hgetall(k(key))) ?? {}) as Record<string, T>;
     },
     async hmget<T>(key: string, fields: string[]) {
       if (fields.length === 0) return [];
-      const found = (await redis.hmget(key, ...fields)) as Record<string, T> | null;
+      const found = (await redis.hmget(k(key), ...fields)) as Record<string, T> | null;
       return fields.map((f) => found?.[f] ?? null);
     },
     async zadd(key, score, member) {
-      await redis.zadd(key, { score, member });
+      await redis.zadd(k(key), { score, member });
     },
     async ztop(key, count) {
-      const flat = (await redis.zrange(key, 0, count - 1, { rev: true, withScores: true })) as (string | number)[];
+      const flat = (await redis.zrange(k(key), 0, count - 1, { rev: true, withScores: true })) as (string | number)[];
       const out: { member: string; score: number }[] = [];
       for (let i = 0; i < flat.length; i += 2) out.push({ member: String(flat[i]), score: Number(flat[i + 1]) });
       return out;
     },
-    zrank: (key, member) => redis.zrevrank(key, member),
-    zcard: (key) => redis.zcard(key),
+    zrank: (key, member) => redis.zrevrank(k(key), member),
+    zcard: (key) => redis.zcard(k(key)),
   };
 }
 

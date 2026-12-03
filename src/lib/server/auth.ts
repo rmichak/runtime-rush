@@ -77,7 +77,10 @@ export async function register(rawName: unknown, rawPassword: unknown): Promise<
 export async function login(rawName: unknown, rawPassword: unknown): Promise<User> {
   const name = typeof rawName === "string" ? rawName.trim() : "";
   const password = typeof rawPassword === "string" ? rawPassword : "";
-  const id = name.toLowerCase();
+  // Anything that could not be a callsign is not looked up, and never becomes part of a key.
+  const id = /^[A-Za-z0-9_-]{3,14}$/.test(name) ? name.toLowerCase() : "";
+  // Guessing at one callsign is capped however many addresses the guesses come from.
+  if (id) await rateLimit(`login-user:${id}`, 10, 600, "Too many tries on that callsign. Wait a few minutes.");
   const stored = id ? await getStore().get<StoredUser>(`user:${id}`) : null;
   // Hash even when the user is unknown so the response time does not reveal which callsigns exist.
   const attempt = Buffer.from(await hashPassword(password, stored?.salt ?? "0".repeat(32)), "hex");
