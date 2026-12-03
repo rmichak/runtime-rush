@@ -123,7 +123,7 @@ function validate(primer: Primer, group: PrimerGroup): string[] {
 
 async function linkProblem(href: string): Promise<string | null> {
   try {
-    const response = await fetch(href, { redirect: "follow", headers: { "User-Agent": "runtime-rush-link-check" } });
+    const response = await fetch(href, { redirect: "follow", headers: { "User-Agent": "link-check" } });
     if (!response.ok) return `HTTP ${response.status}`;
     const anchor = new URL(href).hash.slice(1);
     if (anchor) {

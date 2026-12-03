@@ -8,6 +8,9 @@ const scrypt = promisify(scryptCallback) as (password: string, salt: string, key
 
 const SESSION_COOKIE = "rr_session";
 const SESSION_SECONDS = 60 * 60 * 24 * 60; // 60 days
+/** Marks a browser that has signed in to a callsign before. It grants nothing by itself. */
+const DEVICE_COOKIE = "rr_device";
+const DEVICE_SECONDS = 60 * 60 * 24 * 180;
 
 export interface User {
   /** Lowercased callsign. The storage key. */
@@ -61,6 +64,26 @@ async function openSession(userId: string): Promise<void> {
   });
 }
 
+/** Remembers this browser for the callsign, so other people's wrong guesses cannot shut it out. */
+async function rememberDevice(userId: string): Promise<void> {
+  const token = randomBytes(32).toString("hex");
+  await getStore().set(`device:${token}`, userId, DEVICE_SECONDS);
+  (await cookies()).set(DEVICE_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: DEVICE_SECONDS,
+    path: "/",
+  });
+}
+
+/** The device token this browser holds for the callsign, or null. */
+async function knownDevice(userId: string): Promise<string | null> {
+  const token = (await cookies()).get(DEVICE_COOKIE)?.value ?? "";
+  if (!/^[0-9a-f]{64}$/.test(token)) return null;
+  return (await getStore().get<string>(`device:${token}`)) === userId ? token : null;
+}
+
 export async function register(rawName: unknown, rawPassword: unknown): Promise<User> {
   const name = checkCallsign(rawName);
   const password = checkPassword(rawPassword);
@@ -71,19 +94,25 @@ export async function register(rawName: unknown, rawPassword: unknown): Promise<
   const claimed = await getStore().setIfAbsent(`user:${id}`, user);
   if (!claimed) throw new AuthError("That callsign is taken. Try another.", 409);
   await openSession(id);
+  await rememberDevice(id);
   return { id, name, createdAt: user.createdAt };
 }
 
 /**
- * Caps on wrong sign-in tries against one callsign. Tight from a single address,
- * a little wider across all addresses, and bounded per day, so guessing stays
- * hopeless even when it is spread over many sources. Only wrong tries count.
- * The cost is that someone determined can hold a callsign's sign-in shut for a
- * while. Players who are already signed in are not affected.
+ * Caps on wrong sign-in tries against one callsign. Only wrong tries count.
+ *
+ * A browser that has signed in to the callsign before is counted on its own, so
+ * a stranger's wrong guesses cannot shut the real player out of it. Everyone
+ * else is capped per address, across all addresses and per day, so guessing
+ * stays hopeless even when it is spread over many sources. What is left: a
+ * determined stranger can hold sign-in from a new browser shut for a while.
  */
-function guessBuckets(id: string, address: string): { key: string; limit: number; ttl: number }[] {
+function guessBuckets(id: string, address: string, device: string | null): { key: string; limit: number; ttl: number }[] {
   const tenMinutes = 600;
   const day = 86_400;
+  if (device) {
+    return [{ key: bucketKey(`login-miss:${id}:device:${device.slice(0, 24)}`, tenMinutes), limit: 5, ttl: tenMinutes + 5 }];
+  }
   return [
     { key: bucketKey(`login-miss:${id}:${address}`, tenMinutes), limit: 5, ttl: tenMinutes + 5 },
     { key: bucketKey(`login-miss:${id}`, tenMinutes), limit: 10, ttl: tenMinutes + 5 },
@@ -100,7 +129,7 @@ export async function login(rawName: unknown, rawPassword: unknown, address: str
 
   // Take a slot in every bucket before the password is looked at. Checking first and
   // counting afterwards would let a burst of parallel guesses all slip under the limit.
-  const buckets = id ? guessBuckets(id, address) : [];
+  const buckets = id ? guessBuckets(id, address, await knownDevice(id)) : [];
   const counts = await Promise.all(buckets.map((bucket) => store.incr(bucket.key, bucket.ttl)));
   if (counts.some((count, i) => count > buckets[i].limit)) {
     throw new AuthError("Too many wrong tries on that callsign. Wait a few minutes.", 429);
@@ -115,6 +144,7 @@ export async function login(rawName: unknown, rawPassword: unknown, address: str
   // The right password hands its slots back, so signing in never counts against the player.
   await Promise.all(buckets.map((bucket) => store.decr(bucket.key)));
   await openSession(stored.id);
+  await rememberDevice(stored.id);
   return { id: stored.id, name: stored.name, createdAt: stored.createdAt };
 }
 
