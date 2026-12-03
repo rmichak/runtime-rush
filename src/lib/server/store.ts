@@ -14,6 +14,8 @@ export interface Store {
   del(key: string): Promise<void>;
   /** Adds 1 and returns the new count. The expiry is set on the first increment. */
   incr(key: string, ttlSeconds: number): Promise<number>;
+  /** Takes 1 back off a counter. A counter that reaches zero is removed. */
+  decr(key: string): Promise<void>;
   hget<T>(key: string, field: string): Promise<T | null>;
   hset(key: string, field: string, value: unknown): Promise<void>;
   hgetall<T>(key: string): Promise<Record<string, T>>;
@@ -55,6 +57,10 @@ function upstash(url: string, token: string): Store {
       const count = await redis.incr(k(key));
       if (count === 1) await redis.expire(k(key), ttlSeconds);
       return count;
+    },
+    async decr(key) {
+      // A counter that expired in the meantime would come back as -1 with no expiry, so clear it.
+      if ((await redis.decr(k(key))) <= 0) await redis.del(k(key));
     },
     hget: <T>(key: string, field: string) => redis.hget<T>(k(key), field),
     async hset(key, field, value) {
@@ -129,6 +135,12 @@ function memory(): Store {
       const count = ((entry?.value as number) ?? 0) + 1;
       data.set(key, { value: count, expires: entry?.expires ?? Date.now() + ttlSeconds * 1000 });
       return count;
+    },
+    async decr(key) {
+      const entry = live(key);
+      const count = ((entry?.value as number) ?? 0) - 1;
+      if (!entry || count <= 0) data.delete(key);
+      else data.set(key, { ...entry, value: count });
     },
     async hget<T>(key: string, field: string) {
       const v = hash(key)[field];
