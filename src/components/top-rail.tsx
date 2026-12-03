@@ -121,6 +121,10 @@ export function Footer() {
           <a className="link" href="https://github.com/rmichak/runtime-rush">
             Source on GitHub
           </a>
+          {" · "}
+          <Link className="link" href="/privacy">
+            Privacy
+          </Link>
         </p>
       </div>
     </footer>
