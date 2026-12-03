@@ -39,11 +39,8 @@ export async function body(request: Request): Promise<Record<string, unknown>> {
  * caller typed, so only the last hop, the one our own proxy added, is used.
  */
 export function callerAddress(request: Request): string {
-  const real = request.headers.get("x-real-ip")?.trim();
-  if (real) return real;
-  const hops = (request.headers.get("x-forwarded-for") ?? "")
-    .split(",")
-    .map((hop) => hop.trim())
-    .filter(Boolean);
-  return hops.at(-1) ?? "local";
+  const hops = (request.headers.get("x-forwarded-for") ?? "").split(",");
+  const raw = request.headers.get("x-real-ip") ?? hops.at(-1) ?? "";
+  // It ends up inside storage keys, so keep only what an IPv4 or IPv6 address can contain.
+  return raw.replace(/[^0-9A-Fa-f:.]/g, "").slice(0, 45) || "local";
 }

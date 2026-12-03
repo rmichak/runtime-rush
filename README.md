@@ -3,6 +3,8 @@
 Interview practice, played like a pinball table. You solve classic algorithm problems in Python against a
 clock, and the level is worth less the longer you take.
 
+**Play it:** https://runtime-rush-kappa.vercel.app
+
 ## What is in it
 
 - **30 levels in five zones**, cleared in order: Plunger Lane (very beginning), Bumpers (easy), Ramps (medium),

@@ -74,18 +74,40 @@ export async function register(rawName: unknown, rawPassword: unknown): Promise<
   return { id, name, createdAt: user.createdAt };
 }
 
-export async function login(rawName: unknown, rawPassword: unknown): Promise<User> {
+/** How long wrong sign-in tries are remembered. */
+const GUESS_WINDOW_SECONDS = 600;
+/** Wrong tries allowed on one callsign from one address in that time. */
+const GUESSES_PER_ADDRESS = 5;
+/** Wrong tries allowed on one callsign from everywhere in that time. */
+const GUESSES_PER_CALLSIGN = 30;
+
+export async function login(rawName: unknown, rawPassword: unknown, address: string): Promise<User> {
   const name = typeof rawName === "string" ? rawName.trim() : "";
   const password = typeof rawPassword === "string" ? rawPassword : "";
   // Anything that could not be a callsign is not looked up, and never becomes part of a key.
   const id = /^[A-Za-z0-9_-]{3,14}$/.test(name) ? name.toLowerCase() : "";
-  // Guessing at one callsign is capped however many addresses the guesses come from.
-  if (id) await rateLimit(`login-user:${id}`, 10, 600, "Too many tries on that callsign. Wait a few minutes.");
+  // Only wrong guesses are counted, so a player who knows the password is never slowed by signing in.
+  // The per-address cap stops one source guessing; the wider cap stops many sources sharing the work,
+  // and is loose enough that a prankster cannot easily lock the owner out.
+  const fromHere = `login-miss:${id}:${address}`;
+  const fromAnywhere = `login-miss:${id}`;
+  if (id) {
+    const [here, anywhere] = await Promise.all([
+      recentCount(fromHere, GUESS_WINDOW_SECONDS),
+      recentCount(fromAnywhere, GUESS_WINDOW_SECONDS),
+    ]);
+    if (here >= GUESSES_PER_ADDRESS || anywhere >= GUESSES_PER_CALLSIGN) {
+      throw new AuthError("Too many wrong tries on that callsign. Wait a few minutes.", 429);
+    }
+  }
   const stored = id ? await getStore().get<StoredUser>(`user:${id}`) : null;
   // Hash even when the user is unknown so the response time does not reveal which callsigns exist.
   const attempt = Buffer.from(await hashPassword(password, stored?.salt ?? "0".repeat(32)), "hex");
   const ok = stored !== null && attempt.length === stored.hash.length / 2 && timingSafeEqual(attempt, Buffer.from(stored.hash, "hex"));
-  if (!ok || !stored) throw new AuthError("Callsign or password is wrong.", 401);
+  if (!ok || !stored) {
+    if (id) await Promise.all([countOne(fromHere, GUESS_WINDOW_SECONDS), countOne(fromAnywhere, GUESS_WINDOW_SECONDS)]);
+    throw new AuthError("Callsign or password is wrong.", 401);
+  }
   await openSession(stored.id);
   return { id: stored.id, name: stored.name, createdAt: stored.createdAt };
 }
@@ -115,8 +137,18 @@ export async function requireUser(): Promise<User> {
 }
 
 /** Allows `limit` actions per window. Throws once the limit is passed. */
+const bucketKey = (bucket: string, windowSeconds: number): string =>
+  `rl:${bucket}:${Math.floor(Date.now() / (windowSeconds * 1000))}`;
+
+/** Adds one to a bucket's count for the current window and returns the new count. */
+const countOne = (bucket: string, windowSeconds: number): Promise<number> =>
+  getStore().incr(bucketKey(bucket, windowSeconds), windowSeconds + 5);
+
+/** A bucket's count for the current window, without adding to it. */
+async function recentCount(bucket: string, windowSeconds: number): Promise<number> {
+  return Number((await getStore().get<number | string>(bucketKey(bucket, windowSeconds))) ?? 0);
+}
+
 export async function rateLimit(bucket: string, limit: number, windowSeconds: number, message: string): Promise<void> {
-  const window = Math.floor(Date.now() / (windowSeconds * 1000));
-  const count = await getStore().incr(`rl:${bucket}:${window}`, windowSeconds + 5);
-  if (count > limit) throw new AuthError(message, 429);
+  if ((await countOne(bucket, windowSeconds)) > limit) throw new AuthError(message, 429);
 }
