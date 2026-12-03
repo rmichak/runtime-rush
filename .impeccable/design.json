@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T00:00:00Z",
+  "title": "Design System: Runtime Rush",
+  "extensions": {
+    "colorMeta": {
+      "cabinet-800": {
+        "role": "primary",
+        "displayName": "Cabinet Cobalt",
+        "canonical": "oklch(0.27 0.13 265)",
+        "tonalRamp": [
+          "oklch(0.16 0.06 268)",
+          "oklch(0.21 0.095 266)",
+          "oklch(0.27 0.13 265)",
+          "oklch(0.33 0.16 264)",
+          "oklch(0.42 0.19 263)",
+          "oklch(0.53 0.2 262)",
+          "oklch(0.76 0.115 258)",
+          "oklch(0.87 0.065 258)"
+        ]
+      },
+      "sun-400": {
+        "role": "secondary",
+        "displayName": "Sunburst Yellow",
+        "canonical": "oklch(0.88 0.17 95)",
+        "tonalRamp": ["oklch(0.6 0.14 75)", "oklch(0.81 0.17 84)", "oklch(0.88 0.17 95)", "oklch(0.95 0.1 100)"]
+      },
+      "flame-600": {
+        "role": "secondary",
+        "displayName": "Flame Red",
+        "canonical": "oklch(0.54 0.215 30)",
+        "tonalRamp": ["oklch(0.44 0.18 29)", "oklch(0.54 0.215 30)", "oklch(0.63 0.23 32)", "oklch(0.7 0.2 36)"]
+      },
+      "jade": {
+        "role": "tertiary",
+        "displayName": "Jade Insert",
+        "canonical": "oklch(0.8 0.19 152)",
+        "tonalRamp": [
+          "oklch(0.15 0.05 152)",
+          "oklch(0.27 0.08 152)",
+          "oklch(0.38 0.11 152)",
+          "oklch(0.5 0.13 152)",
+          "oklch(0.62 0.16 152)",
+          "oklch(0.8 0.19 152)",
+          "oklch(0.88 0.12 152)",
+          "oklch(0.95 0.05 152)"
+        ]
+      },
+      "plasma": {
+        "role": "tertiary",
+        "displayName": "Plasma Orange",
+        "canonical": "oklch(0.74 0.19 50)",
+        "tonalRamp": [
+          "oklch(0.13 0.02 50)",
+          "oklch(0.3 0.09 48)",
+          "oklch(0.5 0.15 46)",
+          "oklch(0.7 0.19 50)",
+          "oklch(0.74 0.19 50)",
+          "oklch(0.8 0.18 62)",
+          "oklch(0.88 0.1 60)",
+          "oklch(0.95 0.04 60)"
+        ]
+      },
+      "violet": {
+        "role": "tertiary",
+        "displayName": "Violet Insert",
+        "canonical": "oklch(0.7 0.19 305)",
+        "tonalRamp": [
+          "oklch(0.15 0.06 305)",
+          "oklch(0.27 0.1 305)",
+          "oklch(0.38 0.14 305)",
+          "oklch(0.5 0.17 305)",
+          "oklch(0.6 0.19 305)",
+          "oklch(0.7 0.19 305)",
+          "oklch(0.84 0.1 305)",
+          "oklch(0.95 0.04 305)"
+        ]
+      },
+      "cream-50": {
+        "role": "neutral",
+        "displayName": "Card Cream",
+        "canonical": "oklch(0.975 0.02 95)",
+        "tonalRamp": ["oklch(0.82 0.06 88)", "oklch(0.895 0.05 90)", "oklch(0.945 0.035 92)", "oklch(0.975 0.02 95)"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(0.19 0.06 268)",
+        "tonalRamp": ["oklch(0.19 0.06 268)", "oklch(0.4 0.08 266)"]
+      },
+      "display-glass": {
+        "role": "neutral",
+        "displayName": "Display Glass",
+        "canonical": "oklch(0.13 0.02 50)"
+      }
+    },
+    "typographyMeta": {
+      "lettering": { "displayName": "Lettering", "purpose": "Page titles only. Cream face, ink outline, flame block shade, tilted 2 to 3 degrees counter-clockwise." },
+      "display": { "displayName": "Display", "purpose": "Zone names, card headings on cream, numbers printed on lamps." },
+      "heading": { "displayName": "Heading", "purpose": "Section headings, rule titles, level titles. Wide italic Archivo." },
+      "body": { "displayName": "Body", "purpose": "Reading text. 1rem default, 1.0625rem on cards." },
+      "label": { "displayName": "Label", "purpose": "Condensed caps for nav, field labels, status words and captions." },
+      "button": { "displayName": "Button cap", "purpose": "Condensed caps on moulded buttons." },
+      "mono": { "displayName": "Mono", "purpose": "Code, animation values, prices. Ligatures off." }
+    },
+    "shadows": [
+      { "name": "card-cast", "value": "0 14px 26px -12px oklch(0.1 0.05 268 / 0.75)", "purpose": "The one soft shadow under a rule card or apron." },
+      { "name": "pinstripe", "value": "inset 0 0 0 5px var(--color-cream-50), inset 0 0 0 6.5px var(--color-flame-600)", "purpose": "Printed keyline 5px inside a card edge. On an apron the panel colour is cabinet-900 and the line is --key." },
+      { "name": "button-wall", "value": "inset 0 2px 0 oklch(1 0 0 / 0.3), 0 5px 0 var(--side), 0 5px 0 2px var(--color-ink), 0 14px 18px -8px oklch(0.1 0.05 268 / 0.8)", "purpose": "Moulded button: lit cap, side wall, cast shadow." },
+      { "name": "lettering-shade", "value": "0.035em 0.035em 0 var(--color-ink), 0.06em 0.06em 0 var(--color-flame-500), 0.085em 0.085em 0 var(--color-flame-500), 0.11em 0.11em 0 var(--color-flame-500), 0.14em 0.14em 0 var(--color-ink)", "purpose": "Block shade on backglass lettering (text-shadow)." },
+      { "name": "bezel-sunk", "value": "inset 0 2px 6px oklch(0 0 0 / 0.8), 0 1px 0 oklch(1 0 0 / 0.14)", "purpose": "The display set below its bezel." },
+      { "name": "lamp-glow", "value": "inset 0 0 0 2px oklch(1 0 0 / 0.4), 0 0 16px 1px color-mix(in oklch, var(--c) 65%, transparent)", "purpose": "A lit lamp. Lamps and bulbs only." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "The one easing for every mechanical move." },
+      { "name": "press", "value": "90ms", "purpose": "Button cap travel." },
+      { "name": "lamp-switch", "value": "220ms", "purpose": "A lamp turning on or off outside a flash." },
+      { "name": "lamp-flash", "value": "1.15s steps(1, end) infinite", "purpose": "Next or armed lamp. Holds lit with a cream ring under reduced motion." },
+      { "name": "target-drop", "value": "240ms", "purpose": "A passed test's plate dropping into its slot." },
+      { "name": "rattle", "value": "320ms", "purpose": "A failed target." },
+      { "name": "nudge", "value": "520ms", "purpose": "The whole level screen takes a shove on a wrong run." },
+      { "name": "pop", "value": "380ms", "purpose": "A verdict arriving." },
+      { "name": "rise", "value": "420ms", "purpose": "Hint content arriving, staggered 260ms per line." },
+      { "name": "chase", "value": "0.96s steps(1, end) infinite, three phases", "purpose": "Marquee bulbs." },
+      { "name": "dmd-frame", "value": "40ms", "purpose": "Dot-matrix repaint interval, about 24 frames a second." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "40rem" },
+      { "name": "md", "value": "48rem" },
+      { "name": "lg", "value": "64rem" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Start Button",
+      "kind": "button",
+      "refersTo": "button-sun",
+      "description": "The single primary action on a screen: start, launch, run, continue.",
+      "html": "<button class=\"ds-btn ds-btn-sun\">Press start</button>",
+      "css": ".ds-btn { --face: var(--color-cabinet-600); --side: var(--color-cabinet-900); --text: var(--color-cream-50); display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.7rem 1.35rem; border: 2px solid var(--color-ink); border-radius: 999px; background: var(--face); color: var(--text); font-family: var(--font-sans); font-stretch: 82%; font-weight: 800; font-size: 0.9375rem; line-height: 1; letter-spacing: 0.07em; text-transform: uppercase; white-space: nowrap; cursor: pointer; box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.3), 0 5px 0 var(--side), 0 5px 0 2px var(--color-ink), 0 14px 18px -8px oklch(0.1 0.05 268 / 0.8); transition: transform 90ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 90ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms; } .ds-btn:hover { filter: brightness(1.08); } .ds-btn:active { transform: translateY(4px); box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.2), 0 1px 0 var(--side), 0 1px 0 2px var(--color-ink), 0 4px 8px -4px oklch(0.1 0.05 268 / 0.8); } .ds-btn:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 3px; } .ds-btn-sun { --face: var(--color-sun-400); --side: var(--color-sun-700); --text: var(--color-ink); }"
+    },
+    {
+      "name": "Cobalt Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Default face for neutral actions.",
+      "html": "<button class=\"ds-btn2\">Reset code</button>",
+      "css": ".ds-btn2 { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.7rem 1.35rem; border: 2px solid var(--color-ink); border-radius: 999px; background: var(--color-cabinet-600); color: var(--color-cream-50); font-family: var(--font-sans); font-stretch: 82%; font-weight: 800; font-size: 0.9375rem; line-height: 1; letter-spacing: 0.07em; text-transform: uppercase; cursor: pointer; box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.3), 0 5px 0 var(--color-cabinet-900), 0 5px 0 2px var(--color-ink), 0 14px 18px -8px oklch(0.1 0.05 268 / 0.8); transition: transform 90ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 90ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms; } .ds-btn2:hover { filter: brightness(1.08); } .ds-btn2:active { transform: translateY(4px); box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.2), 0 1px 0 var(--color-cabinet-900), 0 1px 0 2px var(--color-ink), 0 4px 8px -4px oklch(0.1 0.05 268 / 0.8); } .ds-btn2:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 3px; }"
+    },
+    {
+      "name": "Hint Button (cream, armed flame)",
+      "kind": "button",
+      "refersTo": "button-cream",
+      "description": "Small cream button on a card. Hover shows the armed flame face used for the second, spending press.",
+      "html": "<button class=\"ds-btn-hint\">Buy for 5,000</button>",
+      "css": ".ds-btn-hint { --face: var(--color-cream-100); --side: var(--color-cream-300); display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.5rem 0.95rem; border: 2px solid var(--color-ink); border-radius: 999px; background: var(--face); color: var(--color-ink); font-family: var(--font-sans); font-stretch: 82%; font-weight: 800; font-size: 0.8125rem; line-height: 1; letter-spacing: 0.07em; text-transform: uppercase; cursor: pointer; box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.3), 0 3px 0 var(--side), 0 3px 0 2px var(--color-ink), 0 8px 12px -6px oklch(0.1 0.05 268 / 0.8); transition: transform 90ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms; } .ds-btn-hint:hover { --face: var(--color-flame-600); --side: var(--color-flame-700); color: var(--color-cream-50); } .ds-btn-hint:active { transform: translateY(2px); } .ds-btn-hint:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 3px; }"
+    },
+    {
+      "name": "Rule Card with Field",
+      "kind": "card",
+      "refersTo": "rule-card",
+      "description": "Cream instruction card keyed in flame, holding a labelled field.",
+      "html": "<div class=\"ds-rule-card\"><h2 class=\"ds-rule-card-title\">New player</h2><label class=\"ds-field-label\" for=\"ds-callsign\">Callsign</label><input id=\"ds-callsign\" class=\"ds-field\" placeholder=\"3 to 14 letters or numbers\"></div>",
+      "css": ".ds-rule-card { background: var(--color-cream-50); color: var(--color-ink); border: 2px solid var(--color-ink); border-radius: 14px; padding: 1.75rem; font-family: var(--font-sans); box-shadow: inset 0 0 0 5px var(--color-cream-50), inset 0 0 0 6.5px var(--color-flame-600), 0 14px 26px -12px oklch(0.1 0.05 268 / 0.75); } .ds-rule-card-title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.875rem; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; } .ds-field-label { display: block; margin-top: 1.5rem; font-stretch: 78%; font-weight: 700; font-size: 0.8125rem; line-height: 1.2; letter-spacing: 0.085em; text-transform: uppercase; } .ds-field { width: 100%; min-height: 2.9rem; margin-top: 0.375rem; padding: 0.6rem 0.85rem; border: 2px solid var(--color-ink); border-radius: 9px; background: white; color: var(--color-ink); font: 600 1.0625rem/1.2 var(--font-sans); box-shadow: inset 0 2px 4px oklch(0.19 0.06 268 / 0.16); } .ds-field::placeholder { color: var(--color-ink-soft); font-weight: 400; } .ds-field:focus-visible { outline: 3px solid var(--color-cabinet-500); outline-offset: 2px; }"
+    },
+    {
+      "name": "Keyed Apron with Lamps",
+      "kind": "card",
+      "refersTo": "apron",
+      "description": "A zone panel: flat cobalt apron with the pinstripe lit in the zone's colour, holding a lit, a flashing and an unlit lamp.",
+      "html": "<section class=\"ds-apron\" style=\"--key: var(--color-jade)\"><h2 class=\"ds-zone-name\">Warm-up</h2><div class=\"ds-lamps\"><span class=\"ds-lamp\" data-lit=\"true\">1</span><span class=\"ds-lamp ds-lamp-flash\">2</span><span class=\"ds-lamp\">3</span></div></section>",
+      "css": ".ds-apron { background: var(--color-cabinet-900); border: 2px solid var(--color-ink); border-radius: 14px; padding: 1.5rem 1.75rem; box-shadow: inset 0 0 0 5px var(--color-cabinet-900), inset 0 0 0 6.5px var(--key, var(--color-cabinet-600)), 0 14px 26px -14px oklch(0.1 0.05 268 / 0.8); } .ds-zone-name { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; color: var(--key); } .ds-lamps { display: flex; gap: 1.5rem; margin-top: 1.5rem; } .ds-lamp { --c: var(--color-jade); display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 999px; border: 2px solid var(--color-ink); font-family: var(--font-display); font-size: 1.5rem; color: oklch(from var(--c) 0.8 calc(c * 0.55) h); background: radial-gradient(circle at 35% 28%, oklch(from var(--c) 0.42 calc(c * 0.5) h), oklch(from var(--c) 0.26 calc(c * 0.42) h)); box-shadow: inset 0 0 0 2px oklch(1 0 0 / 0.07); transition: background 220ms, box-shadow 220ms, color 220ms; } .ds-lamp[data-lit=\"true\"] { color: var(--color-ink); background: radial-gradient(circle at 35% 28%, oklch(1 0 0), var(--c) 42%, oklch(from var(--c) calc(l * 0.78) c h)); box-shadow: inset 0 0 0 2px oklch(1 0 0 / 0.4), 0 0 16px 1px color-mix(in oklch, var(--c) 65%, transparent); } .ds-lamp-flash { animation: ds-lamp-flash 1.15s steps(1, end) infinite; } @keyframes ds-lamp-flash { 0%, 49% { color: var(--color-ink); background: radial-gradient(circle at 35% 28%, oklch(1 0 0), var(--c) 42%, oklch(from var(--c) calc(l * 0.78) c h)); box-shadow: inset 0 0 0 2px oklch(1 0 0 / 0.4), 0 0 16px 1px color-mix(in oklch, var(--c) 65%, transparent); } 50%, 100% { color: oklch(from var(--c) 0.8 calc(c * 0.55) h); background: radial-gradient(circle at 35% 28%, oklch(from var(--c) 0.42 calc(c * 0.5) h), oklch(from var(--c) 0.26 calc(c * 0.42) h)); box-shadow: inset 0 0 0 2px oklch(1 0 0 / 0.07); } } @media (prefers-reduced-motion: reduce) { .ds-lamp-flash { animation: none; color: var(--color-ink); background: radial-gradient(circle at 35% 28%, oklch(1 0 0), var(--c) 42%, oklch(from var(--c) calc(l * 0.78) c h)); outline: 3px solid var(--color-cream-50); outline-offset: 3px; } }"
+    },
+    {
+      "name": "Top Rail Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Label-style nav items in pill hit areas; the current item is yellow on a cobalt pill.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-nav-item\" aria-current=\"page\" href=\"#\">Playfield</a><a class=\"ds-nav-item\" href=\"#\">Manual</a><a class=\"ds-nav-item\" href=\"#\">High scores</a></nav>",
+      "css": ".ds-rail { display: flex; align-items: center; gap: 0.25rem; padding: 0.75rem 1rem; background: var(--color-cabinet-900); border-bottom: 2px solid var(--color-ink); } .ds-nav-item { padding: 0.5rem 0.75rem; border-radius: 999px; color: var(--color-cabinet-200); font-family: var(--font-sans); font-stretch: 78%; font-weight: 700; font-size: 0.8125rem; line-height: 1.2; letter-spacing: 0.085em; text-transform: uppercase; text-decoration: none; transition: background-color 150ms, color 150ms; } .ds-nav-item:hover { background: var(--color-cabinet-700); color: var(--color-cream-50); } .ds-nav-item[aria-current=\"page\"] { background: var(--color-cabinet-700); color: var(--color-sun-400); } .ds-nav-item:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 3px; }"
+    },
+    {
+      "name": "Backglass Lettering",
+      "kind": "custom",
+      "refersTo": "lettering",
+      "description": "Page title: cream face, ink outline, flame block shade, tilted counter-clockwise from its left edge.",
+      "html": "<h1 class=\"ds-lettering\">Playfield</h1>",
+      "css": ".ds-lettering { margin: 0.5rem 0 1rem; font-family: var(--font-display); font-weight: 400; font-size: clamp(2.4rem, 6vw, 3.5rem); text-transform: uppercase; line-height: 0.95; letter-spacing: 0.005em; color: var(--color-cream-50); -webkit-text-stroke: 0.11em var(--color-ink); paint-order: stroke fill; transform: rotate(-2deg); transform-origin: left; text-shadow: 0.035em 0.035em 0 var(--color-ink), 0.06em 0.06em 0 var(--color-flame-500), 0.085em 0.085em 0 var(--color-flame-500), 0.11em 0.11em 0 var(--color-flame-500), 0.14em 0.14em 0 var(--color-ink); }"
+    },
+    {
+      "name": "Drop Targets",
+      "kind": "custom",
+      "refersTo": "target-slot",
+      "description": "One per test: standing, dropped (passed) and failed.",
+      "html": "<div class=\"ds-targets\"><span class=\"ds-target\"><span class=\"ds-target-slot\"><span class=\"ds-target-plate\">1</span></span></span><span class=\"ds-target\"><span class=\"ds-target-slot\"><span class=\"ds-target-plate ds-target-down\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg></span></span></span><span class=\"ds-target\"><span class=\"ds-target-slot\"><span class=\"ds-target-plate ds-target-fail\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></span></span></span></div>",
+      "css": ".ds-targets { display: flex; gap: 0.5rem; } .ds-target-slot { position: relative; display: block; width: 2.5rem; height: 3.1rem; overflow: hidden; border: 2px solid var(--color-ink); border-radius: 8px; background: oklch(0.12 0.04 268); box-shadow: inset 0 5px 8px oklch(0 0 0 / 0.7); } .ds-target-plate { position: absolute; inset: 3px 3px -2px 3px; display: grid; place-items: center; border: 2px solid var(--color-ink); border-radius: 5px 5px 0 0; background: linear-gradient(to bottom, var(--color-cream-50), var(--color-cream-200)); color: var(--color-ink); font: 800 0.95rem/1 var(--font-sans); font-stretch: 80%; transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), background 160ms; } .ds-target-down { transform: translateY(84%); background: linear-gradient(to bottom, var(--color-cream-200), var(--color-cream-300)); } .ds-target-fail { background: linear-gradient(to bottom, var(--color-flame-500), var(--color-flame-600)); color: var(--color-cream-50); }"
+    },
+    {
+      "name": "Display Bezel",
+      "kind": "custom",
+      "refersTo": "bezel",
+      "description": "The frame around the dot-matrix display. The real display is a canvas painted dot by dot (src/components/dmd.tsx); this static tile shows only the bezel and unlit grid.",
+      "html": "<div class=\"ds-bezel\"><div class=\"ds-bezel-glass\"></div></div>",
+      "css": ".ds-bezel { background: oklch(0.13 0.02 50); border: 2px solid var(--color-ink); border-radius: 10px; padding: 7px; box-shadow: inset 0 2px 6px oklch(0 0 0 / 0.8), 0 1px 0 oklch(1 0 0 / 0.14); } .ds-bezel-glass { aspect-ratio: 128 / 32; border-radius: 4px; background-color: oklch(0.13 0.02 50); background-image: radial-gradient(circle, oklch(0.3 0.09 48 / 0.55) 30%, transparent 32%); background-size: 4px 4px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Solid-State Table",
+    "overview": "Runtime Rush is drawn as a solid-state pinball machine from the era when the cabinet was screen-printed and the score lived on an orange dot-matrix display. Every screen is a part of that machine: the landing page is the backglass, the level map is the playfield, the forms and rules are cream instruction cards under the glass, the control panels are the dark apron, and every number that matters is counted out on the display. The world was chosen to refuse the dark IDE with one neon accent.\n\nThe print is flat and loud. Colour is solid ink with a 2px ink outline, never a soft wash. The only things that glow are things a real machine would light: lamp inserts, marquee bulbs, and the display. The product brief asks for \"flashy\" and \"fun\", and that is binding, but the flash is earned: a lamp is dark until the player clears its level, a zone's pinstripe is dull until the player reaches that zone.\n\nCopy is plain-spoken and written in the machine's own words (ball save, hurry-up, nudge, drop targets, drained). No em dashes anywhere in the interface.",
+    "keyCharacteristics": [
+      "Cobalt cabinet ground with a printed halftone grain on every screen.",
+      "Cream instruction cards keyed in flame red; dark cobalt apron panels for controls.",
+      "Outlined, block-shaded backglass lettering for page titles, set at a slight counter-clockwise tilt.",
+      "Moulded pill buttons with a visible side wall that travel down when pressed.",
+      "Tinted lamp inserts that light only when something is earned.",
+      "A plasma dot-matrix display that owns the numbers that matter."
+    ],
+    "rules": [
+      { "name": "The Earned Light Rule", "body": "Saturated insert colour appears only where the player has reached it. An unlit lamp is tinted plastic darkened along its own hue; an unreached zone's name is `cabinet-300` and its pinstripe is `cabinet-600`.", "section": "colors" },
+      { "name": "The One Map Rule", "body": "A zone's colour is always read from `zone.ts`. Never pick a zone colour by hand on a new screen.", "section": "colors" },
+      { "name": "The Ink Outline Rule", "body": "Every printed shape (card, panel, button, lamp, field, band edge) carries a 2px ink border. Dividers inside a cream card are 2px ink at 15%.", "section": "colors" },
+      { "name": "The Three Voices Rule", "body": "Lettering is for the page title, once per screen. Display is for a name printed on the machine. Heading is for a sentence. Do not use lettering for a section, and do not use the heading style for the page title of a top-level screen.", "section": "typography" },
+      { "name": "The Small Scale Rule", "body": "Small type has three steps: 0.75rem, 0.8125rem, 0.9375rem. Then 1rem and 1.0625rem for body. Nothing smaller than 0.75rem.", "section": "typography" },
+      { "name": "The Character For Character Rule", "body": "Ligatures and contextual alternates are off on all code (`code`, `pre`, `kbd`, `samp`, mono text, the editor). Learners type what they see.", "section": "typography" },
+      { "name": "The Sunburst Rule", "body": "Rays belong to lettering. Place `.sunburst` behind a page title and aim its origin at the title with `--ox` and `--oy` (it defaults to the left column at 64rem; `.sunburst-high` centres it for a centred headline). Never use rays as a general background.", "section": "layout" },
+      { "name": "The Real Parts Rule", "body": "A hard offset shadow means a physical side wall or painted block shade, so it belongs to buttons and lettering and nothing else. Cards and panels never get a hard offset shadow. A glow means a bulb is on, so it belongs to lamps and bulbs and nothing else.", "section": "elevation" },
+      { "name": "The Reduced Motion Rule", "body": "Under `prefers-reduced-motion`, a flashing lamp stays lit with a 3px cream ring so it still stands apart, display blinks hold at full brightness, cycling display lines hold on the first, and counters jump to their end value. New motion must define its still state the same way (`src/lib/client/motion.ts`).", "section": "components" }
+    ],
+    "dos": [
+      "Do start a top-level screen with one lettering title, tilted 2 degrees counter-clockwise from its left edge, with a lead paragraph under it.",
+      "Do put anything read or filled in on a cream rule card and anything operated on a cobalt apron.",
+      "Do give every printed shape a 2px ink border.",
+      "Do use the yellow button for the single primary action on a screen.",
+      "Do read zone colours from `zone.ts` and light them only once the zone is reached.",
+      "Do put a score, clock or count that the player is playing for on the dot-matrix display, and give it a plain text equivalent.",
+      "Do keep small type on the scale: 0.75rem, 0.8125rem, 0.9375rem.",
+      "Do use lucide icons with a heavy stroke.",
+      "Do write copy in plain words and the machine's vocabulary.",
+      "Do define the still state of any new animation for reduced motion."
+    ],
+    "donts": [
+      "Don't put a small label above a heading as an eyebrow or kicker. Labels name controls, fields and states.",
+      "Don't fill text with a gradient. Type is solid ink, cream, yellow or a zone colour.",
+      "Don't use blur or frosted glass as decoration.",
+      "Don't use emoji or glyph characters as icons.",
+      "Don't enable code ligatures anywhere.",
+      "Don't use an em dash in interface copy.",
+      "Don't put a hard offset shadow on a card or panel, or a glow on anything that is not a lamp or bulb.",
+      "Don't stretch the display canvas, draw its numbers in a web font, or fake it with a dotted background.",
+      "Don't use the sunburst without lettering in front of it.",
+      "Don't use white, or any grey, as a page background. The ground is always cobalt.",
+      "Don't fade a lamp. It is on or off."
+    ]
+  }
+}
