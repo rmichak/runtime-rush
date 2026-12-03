@@ -4,12 +4,16 @@ import type { PatternId } from "../types";
 /** Every page in the manual. */
 export type PrimerId =
   // Python basics
+  | "variables"
   | "functions"
   | "conditionals"
   | "loops"
   | "arithmetic"
   | "strings"
   | "lists"
+  | "errors"
+  | "classes"
+  | "binary-numbers"
   // Data structures
   | "dicts"
   | "sets"
@@ -17,6 +21,11 @@ export type PrimerId =
   | "queues"
   | "heaps"
   | "grids"
+  | "linked-lists"
+  | "trees"
+  | "binary-search-trees"
+  | "tries"
+  | "graphs"
   // Techniques
   | "big-o"
   | "recursion"
@@ -29,7 +38,15 @@ export type PrimerId =
   | "prefix-sums"
   | "dynamic-programming"
   | "graph-search"
-  | "backtracking";
+  | "backtracking"
+  | "pointer-rewiring"
+  | "tree-traversal"
+  | "matrix-traversal"
+  | "bit-manipulation"
+  | "union-find"
+  | "topological-sort"
+  | "shortest-paths"
+  | "structure-design";
 
 export type PrimerGroup = "python" | "structures" | "techniques";
 
@@ -65,7 +82,7 @@ export interface Primer {
   /** A short animation of the idea on made-up data. */
   film?: () => Frame[];
   /**
-   * Set on the page that teaches one of the fifteen patterns. A level keeps
+   * Set on the page that teaches one of the patterns. A level keeps
    * the page for its own pattern shut until the Pattern Lamp is lit or the
    * level is cleared, so the manual never gives a paid hint away.
    */

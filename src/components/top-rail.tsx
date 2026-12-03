@@ -33,10 +33,11 @@ export function Wordmark({ className = "" }: { className?: string }) {
   );
 }
 
-const NAV = [
+const NAV: { href: string; label: string; short?: string }[] = [
   { href: "/play", label: "Playfield" },
+  { href: "/practice", label: "Practice" },
   { href: "/manual", label: "Manual" },
-  { href: "/scores", label: "High scores" },
+  { href: "/scores", label: "High scores", short: "Scores" },
 ];
 
 /** The rail across the top of every screen except a level in play. */
@@ -59,7 +60,14 @@ export function TopRail() {
                   current ? "bg-cabinet-700 text-sun-400" : "text-cabinet-200 hover:bg-cabinet-700 hover:text-cream-50"
                 }`}
               >
-                {item.label}
+                {item.short ? (
+                  <>
+                    <span className="sm:hidden">{item.short}</span>
+                    <span className="hidden sm:inline">{item.label}</span>
+                  </>
+                ) : (
+                  item.label
+                )}
               </Link>
             );
           })}
@@ -67,10 +75,15 @@ export function TopRail() {
         <div className="ml-auto flex items-center gap-1">
           {me?.user ? (
             <>
-              <p className="mr-1 flex items-baseline gap-2 rounded-full border-2 border-ink bg-cabinet-950 px-3.5 py-1.5">
+              <Link
+                href="/account"
+                title="Your account"
+                aria-label={`${me.user.name}, ${formatScore(me.total)} points. Your account`}
+                className="mr-1 flex items-baseline gap-2 rounded-full border-2 border-ink bg-cabinet-950 px-3.5 py-1.5 transition-colors hover:border-sun-400"
+              >
                 <span className="label text-cabinet-200">{me.user.name}</span>
                 <span className="tabular condensed font-extrabold text-sun-400">{formatScore(me.total)}</span>
-              </p>
+              </Link>
               <SoundToggle />
               <button
                 type="button"

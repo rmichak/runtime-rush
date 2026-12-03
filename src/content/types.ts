@@ -1,6 +1,45 @@
 import type { Frame } from "@/lib/viz";
+import type { PrimerId } from "./primers/types";
 
-export type TierId = 1 | 2 | 3 | 4 | 5;
+/** Difficulty. 0 is for people who have never programmed; 5 is expert. It sets what a level is worth. */
+export type TierId = 0 | 1 | 2 | 3 | 4 | 5;
+
+/**
+ * Which table a level sits on. The main table is the climb from FizzBuzz to
+ * N-Queens. First Ball is the warm-up for brand-new programmers. The rest are
+ * side tables, one per topic, each cleared in its own order.
+ */
+export type TableId =
+  | "first-ball"
+  | "main"
+  | "linked-lists"
+  | "trees"
+  | "search"
+  | "numbers"
+  | "dp"
+  | "graphs"
+  | "backtracking"
+  | "design";
+
+/** How a JSON test value becomes the Python object the player's code receives, and back. */
+export type ValueKind =
+  | "plain" // passed as written
+  | "linked" // a list becomes a chain of ListNode; a returned chain becomes a list
+  | "linked-cycle" // [values, pos]: a chain whose last node points back at index pos (-1 for no loop)
+  | "tree"; // a level-order list, None for a missing child, becomes a TreeNode
+
+export interface LevelIO {
+  /** One entry per argument, in order. Missing entries are "plain". */
+  args?: ValueKind[];
+  /** How the return value is turned back into JSON before it is compared and shown. */
+  result?: ValueKind;
+  /**
+   * "ops" means the thing under test is a class named by \`fn\`. Each test's args are
+   * [method names, argument lists]. The first entry is the constructor. The
+   * expected value is the list of what each call returned (None for the constructor).
+   */
+  call?: "function" | "ops";
+}
 
 /** How the player's return value is compared with the expected value. */
 export type Comparator =
@@ -40,7 +79,18 @@ export type PatternId =
   | "heap"
   | "dp"
   | "graph"
-  | "backtracking";
+  | "backtracking"
+  // First Ball and the side tables
+  | "basics"
+  | "linkedlist"
+  | "tree"
+  | "trie"
+  | "unionfind"
+  | "toposort"
+  | "shortestpath"
+  | "bits"
+  | "matrix"
+  | "design";
 
 export interface Example {
   /** The call as the player would type it: `two_sum([2, 7, 11, 15], 9)` */
@@ -55,10 +105,19 @@ export interface Level {
   /** URL slug, unique. */
   id: string;
   tier: TierId;
+  /** Which table the level is on. Left out, it is the main table. */
+  table?: TableId;
+  /**
+   * The manual pages to read first: the background the level assumes, never its
+   * trick. Two to four. Main-table levels keep theirs in src/content/prep.ts.
+   */
+  prep?: PrimerId[];
+  /** Set when arguments or the result are linked lists or trees, or the level tests a class. */
+  io?: LevelIO;
   title: string;
   /** One line shown on the playfield map. */
   blurb: string;
-  /** The function the player must define. */
+  /** The function the player must define. For a class level, the class name. */
   fn: string;
   /** Code the editor opens with. Must define `fn` and must NOT pass the tests. */
   starter: string;

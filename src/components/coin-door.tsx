@@ -4,22 +4,53 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { LEVELS } from "@/content/levels";
+import { continueLevel } from "@/content/unlock";
 import { api, ApiError } from "@/lib/client/api";
 import { play } from "@/lib/client/sound";
 import { formatScore, rankTitle } from "@/lib/scoring";
-import type { Progress } from "@/lib/types";
+import type { Provider } from "@/lib/types";
 import { useSession } from "./session";
 
-/** The first level the player has not cleared, or the last level if they have cleared them all. */
-export function nextLevelId(progress: Progress): string {
-  return (LEVELS.find((level) => !progress[level.id]) ?? LEVELS[LEVELS.length - 1]).id;
+const PROVIDER_LABEL: Record<Provider, string> = { github: "GitHub", google: "Google" };
+
+/** The GitHub mark and Google "G", drawn as plain one-colour glyphs so they sit in the game's own buttons. */
+function ProviderMark({ provider }: { provider: Provider }) {
+  return provider === "github" ? (
+    <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden fill="currentColor">
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+      <path d="M14.2 8.2H8.3M14.2 8.2A6.2 6.2 0 1 1 12.4 3.7" />
+    </svg>
+  );
+}
+
+/** Sign in with an outside account. Each button is a plain link: the browser leaves for the provider and comes back. */
+export function ProviderButtons({ providers, next }: { providers: Provider[]; next: string }) {
+  if (providers.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-3">
+      {providers.map((provider) => (
+        <a
+          key={provider}
+          href={`/api/auth/oauth/${provider}/start?next=${encodeURIComponent(next)}`}
+          className="btn btn-cream gap-2.5"
+          onClick={() => play("coin")}
+        >
+          <ProviderMark provider={provider} />
+          {PROVIDER_LABEL[provider]}
+        </a>
+      ))}
+    </div>
+  );
 }
 
 /**
  * Where a player gets in: pick a callsign, or sign back in. Once signed in it
  * turns into the "continue" card.
  */
-export function CoinDoor({ heading = true }: { heading?: boolean }) {
+export function CoinDoor({ heading = true, next = "/play" }: { heading?: boolean; next?: string }) {
   const { me, refresh } = useSession();
   const router = useRouter();
   const [mode, setMode] = useState<"register" | "login">("register");
@@ -37,7 +68,7 @@ export function CoinDoor({ heading = true }: { heading?: boolean }) {
     try {
       await api(`/api/auth/${mode}`, { name, password });
       await refresh();
-      router.push(mode === "register" ? `/play/${LEVELS[0].id}` : "/play");
+      router.push(next);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "The machine jammed. Try that again.");
       setBusy(false);
@@ -50,8 +81,8 @@ export function CoinDoor({ heading = true }: { heading?: boolean }) {
 
   if (me.user) {
     const cleared = Object.keys(me.progress).length;
-    const next = LEVELS.find((level) => level.id === nextLevelId(me.progress))!;
-    const allDone = cleared === LEVELS.length;
+    const upNext = continueLevel(me.progress);
+    const allDone = LEVELS.every((level) => me.progress[level.id]);
     return (
       <div id="start" className="rule-card p-7 sm:p-8">
         <h2 className="display break-all text-4xl text-ink">{me.user.name}</h2>
@@ -72,13 +103,17 @@ export function CoinDoor({ heading = true }: { heading?: boolean }) {
           </div>
         </dl>
         <p className="mt-5 text-ink-soft">
-          {allDone ? "Every level is cleared. Replay any of them to raise your score." : `Up next: ${next.title}.`}
+          {allDone
+            ? "Every level is cleared. Replay any of them to raise your score."
+            : cleared === 0
+              ? "Never written code? Start on First Ball. Know some Python? Start the climb at FizzBuzz."
+              : `Up next: ${upNext.title}.`}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-4">
-          <Link href={allDone ? "/play" : `/play/${next.id}`} className="btn btn-sun" onClick={() => play("coin")}>
-            {allDone ? "Open the playfield" : cleared === 0 ? "Launch the ball" : "Continue"}
+          <Link href={allDone || cleared === 0 ? "/play" : `/play/${upNext.id}`} className="btn btn-sun" onClick={() => play("coin")}>
+            {allDone ? "Open the playfield" : cleared === 0 ? "Choose where to start" : "Continue"}
           </Link>
-          {!allDone && (
+          {!allDone && cleared > 0 && (
             <Link href="/play" className="font-semibold text-ink underline decoration-ink/40 underline-offset-4 hover:decoration-ink">
               See the playfield
             </Link>
@@ -92,6 +127,19 @@ export function CoinDoor({ heading = true }: { heading?: boolean }) {
   return (
     <form id="start" onSubmit={submit} className="rule-card p-7 sm:p-8" noValidate>
       {heading && <h2 className="display text-3xl text-ink">{registering ? "New player" : "Welcome back"}</h2>}
+      {me.providers.length > 0 && (
+        <div className="mt-3">
+          <p className="text-ink-soft">
+            {registering ? "Fastest: sign in with an account you already have. Only its id is kept, never your email." : "Signed up with GitHub or Google? Use it again."}
+          </p>
+          <div className="mt-3">
+            <ProviderButtons providers={me.providers} next={next} />
+          </div>
+          <p className="label mt-5 flex items-center gap-3 text-ink-soft before:h-0.5 before:flex-1 before:bg-ink/15 after:h-0.5 after:flex-1 after:bg-ink/15">
+            or with a callsign
+          </p>
+        </div>
+      )}
       <p className="mt-2 text-ink-soft">
         {registering
           ? "Pick a callsign and a password. No email. Your callsign goes on the high-score table."

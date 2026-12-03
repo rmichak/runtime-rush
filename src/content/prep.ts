@@ -47,9 +47,14 @@ export const PREP: Record<string, PrimerId[]> = {
   "n-queens": ["grids", "sets", "recursion"],
 };
 
+/** The ids of the pages to read before a level. Main-table levels are listed above; the rest carry their own. */
+export const prepIds = (level: Level): PrimerId[] => level.prep ?? PREP[level.id] ?? [];
+
 /** The pages to read before a level, in order. */
 export function prepFor(level: Level): Primer[] {
-  return (PREP[level.id] ?? []).map(getPrimer).filter((primer): primer is Primer => primer !== undefined);
+  return prepIds(level)
+    .map(getPrimer)
+    .filter((primer): primer is Primer => primer !== undefined);
 }
 
 /**
@@ -58,5 +63,5 @@ export function prepFor(level: Level): Primer[] {
  */
 export function techniquePageFor(level: Level): Primer | undefined {
   const primer = primerForPattern(level.pattern);
-  return primer && !(PREP[level.id] ?? []).includes(primer.id) ? primer : undefined;
+  return primer && !prepIds(level).includes(primer.id) ? primer : undefined;
 }

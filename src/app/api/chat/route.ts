@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { getLevel } from "@/content/levels";
 import { AuthError, rateLimit, requireUser } from "@/lib/server/auth";
 import { getAttempt } from "@/lib/server/game";
+import { HINT_ORDER, isWarmup } from "@/lib/scoring";
 import { body } from "@/lib/server/respond";
 import { StoreNotConfigured } from "@/lib/server/store";
 import {
@@ -46,8 +47,10 @@ export async function POST(request: Request) {
     await rateLimit("chatday:all", GLOBAL_DAILY_LIMIT, DAY, "The Operator has gone home for the day. Hints still work.");
 
     // Which hints are paid for comes from the server's record, never from the browser.
+    // In practice and on First Ball nothing is paid for, because every hint is free there.
     const attempt = await getAttempt(user.id);
-    const bought = attempt?.levelId === level.id ? attempt.hints : [];
+    const free = input.practice === true || isWarmup(level);
+    const bought = free ? HINT_ORDER : attempt?.levelId === level.id ? attempt.hints : [];
     system = tutorSystemPrompt(level, bought);
     messages = shaped;
     fn = level.fn;

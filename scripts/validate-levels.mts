@@ -2,7 +2,8 @@
  * Proves every level is playable before it ships.
  *
  *   npm run validate              # all levels
- *   npm run validate -- --tier 3  # one tier
+ *   npm run validate -- --tier 3  # one zone of the main table
+ *   npm run validate -- --table trees  # one side table (or first-ball)
  *   npm run validate -- two-sum   # named levels
  *
  * For each level it checks that:
@@ -16,6 +17,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { prepProblem } from "../src/content/primers/ids";
 import { PATTERNS } from "../src/content/tiers";
 import type { Level } from "../src/content/types";
 import { checkFilm } from "./lib/frames.mjs";
@@ -31,7 +33,7 @@ interface HarnessResult {
 function runPython(level: Level, code: string): { out: HarnessResult; seconds: number } {
   const started = Date.now();
   const proc = spawnSync("python3", [path.join(here, "run_harness.py")], {
-    input: JSON.stringify({ code, fn: level.fn, tests: level.tests, mode: level.comparator ?? "exact" }),
+    input: JSON.stringify({ code, fn: level.fn, tests: level.tests, mode: level.comparator ?? "exact", io: level.io ?? null }),
     encoding: "utf8",
     timeout: 60_000,
     maxBuffer: 64 * 1024 * 1024,
@@ -48,15 +50,35 @@ function validate(level: Level): string[] {
 
   // Written content
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(level.id)) problems.push(`id "${level.id}" is not a slug`);
-  if (!/^[a-z_][a-z0-9_]*$/.test(level.fn)) problems.push(`fn "${level.fn}" is not a snake_case name`);
-  if (!level.starter.includes(`def ${level.fn}(`)) problems.push(`starter does not define ${level.fn}()`);
+  if (level.io?.call === "ops") {
+    if (!/^[A-Z][A-Za-z0-9]*$/.test(level.fn)) problems.push(`fn "${level.fn}" is not a CamelCase class name`);
+    if (!level.starter.includes(`class ${level.fn}`)) problems.push(`starter does not define class ${level.fn}`);
+  } else {
+    if (!/^[a-z_][a-z0-9_]*$/.test(level.fn)) problems.push(`fn "${level.fn}" is not a snake_case name`);
+    if (!level.starter.includes(`def ${level.fn}(`)) problems.push(`starter does not define ${level.fn}()`);
+  }
+  // Levels off the main table carry their own reading list.
+  if (level.table && level.table !== "main") {
+    if (!level.prep || level.prep.length < 2 || level.prep.length > 4) problems.push("needs a prep list of 2-4 manual pages");
+    if (level.prep && new Set(level.prep).size !== level.prep.length) problems.push("prep lists a page twice");
+    for (const id of level.prep ?? []) {
+      const problem = prepProblem(id, level);
+      if (problem) problems.push(`prep: ${problem}`);
+    }
+    if ((level.table === "first-ball") !== (level.tier === 0)) problems.push("tier 0 is for First Ball levels, and only for them");
+  } else if (level.tier === 0) {
+    problems.push("tier 0 is for First Ball levels, and only for them");
+  }
   if (level.statement.length < 80) problems.push("statement is too short");
-  if (level.examples.length < 2) problems.push("needs at least 2 examples");
+  // First Ball levels are tiny on purpose: one idea, a couple of checks, nothing hidden unless it helps.
+  const warmup = level.tier === 0;
+  if (level.examples.length < (warmup ? 1 : 2)) problems.push(`needs at least ${warmup ? 1 : 2} examples`);
   if (level.constraints.length < 1) problems.push("needs at least 1 constraint");
-  if (level.tests.length < 5) problems.push("needs at least 5 tests");
+  if (level.tests.length < (warmup ? 1 : 5)) problems.push(`needs at least ${warmup ? 1 : 5} tests`);
+  if (level.tests.length > 12) problems.push(`has ${level.tests.length} tests (max 12)`);
   const visible = level.tests.filter((t) => !t.hidden).length;
-  if (visible < 2 || visible > 4) problems.push(`has ${visible} visible tests (need 2-4)`);
-  if (level.tests.length - visible < 2) problems.push("needs at least 2 hidden tests");
+  if (visible < (warmup ? 1 : 2) || visible > 4) problems.push(`has ${visible} visible tests (need ${warmup ? 1 : 2}-4)`);
+  if (!warmup && level.tests.length - visible < 2) problems.push("needs at least 2 hidden tests");
   if (level.tests.some((t) => !t.label)) problems.push("every test needs a label");
   if (level.tests.some((t) => (t.args === undefined) === (t.argsPy === undefined))) problems.push("each test needs exactly one of args / argsPy");
   if (level.tests.some((t) => (t.expected === undefined) === (t.expectedPy === undefined))) problems.push("each test needs exactly one of expected / expectedPy");
@@ -100,15 +122,42 @@ function validate(level: Level): string[] {
   return problems;
 }
 
+/** File and export name for every table that is not the main one. */
+const TABLE_FILES: Record<string, string> = {
+  "first-ball": "firstBall",
+  "linked-lists": "linkedLists",
+  trees: "trees",
+  search: "search",
+  numbers: "numbers",
+  dp: "dp",
+  graphs: "graphs",
+  backtracking: "backtracking",
+  design: "design",
+};
+
 const args = process.argv.slice(2);
 const tierFlag = args.indexOf("--tier");
+const tableFlag = args.indexOf("--table");
 const wantTier = tierFlag >= 0 ? Number(args[tierFlag + 1]) : null;
-const wantIds = args.filter((a, i) => !a.startsWith("--") && (tierFlag < 0 || i !== tierFlag + 1));
+const wantTable = tableFlag >= 0 ? args[tableFlag + 1] : null;
+const wantIds = args.filter((a, i) => !a.startsWith("--") && (tierFlag < 0 || i !== tierFlag + 1) && (tableFlag < 0 || i !== tableFlag + 1));
 
-// With --tier N only that tier's file is loaded, so a half-written file in another
-// tier cannot break the run.
+// With --tier N or --table X only that one file is loaded, so a half-written file
+// somewhere else cannot break the run.
 let LEVELS: Level[];
-if (wantTier) {
+if (wantTable) {
+  if (!TABLE_FILES[wantTable]) {
+    console.error(`Unknown table. Use one of: ${Object.keys(TABLE_FILES).join(", ")}`);
+    process.exit(2);
+  }
+  const mod = (await import(`../src/content/levels/${wantTable}.ts`)) as Record<string, Level[]>;
+  LEVELS = mod[TABLE_FILES[wantTable]];
+  const stray = LEVELS.filter((l) => l.table !== wantTable).map((l) => l.id);
+  if (stray.length) {
+    console.error(`these levels do not set table: "${wantTable}": ${stray.join(", ")}`);
+    process.exit(1);
+  }
+} else if (wantTier) {
   const mod = (await import(`../src/content/levels/tier${wantTier}.ts`)) as Record<string, Level[]>;
   LEVELS = mod[`tier${wantTier}`];
 } else {
@@ -133,10 +182,10 @@ for (const level of chosen) {
   const problems = validate(level);
   if (problems.length) {
     failed++;
-    console.log(`FAIL  tier ${level.tier}  ${level.id}`);
+    console.log(`FAIL  ${(level.table ?? "main").padEnd(12)} tier ${level.tier}  ${level.id}`);
     for (const p of problems) console.log(`        - ${p}`);
   } else {
-    console.log(`ok    tier ${level.tier}  ${level.id}`);
+    console.log(`ok    ${(level.table ?? "main").padEnd(12)} tier ${level.tier}  ${level.id}`);
   }
 }
 console.log(`\n${chosen.length - failed}/${chosen.length} levels valid`);

@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowRight, ArrowUp, ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
+import { ArrowRight, ArrowUp, ChevronLeft, ChevronRight, CornerDownLeft, Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "@/lib/client/motion";
-import type { Frame, Part, Tone } from "@/lib/viz";
+import { layoutTree, type Frame, type Part, type Tone } from "@/lib/viz";
 
 /** How each tone is painted on a cream card. */
 const TONE: Record<Tone, string> = {
@@ -195,6 +195,109 @@ function Intervals({ part }: { part: Extract<Part, { kind: "intervals" }> }) {
   );
 }
 
+/** A linked list: nodes left to right, an arrow for every link. */
+function Chain({ part }: { part: Extract<Part, { kind: "chain" }> }) {
+  const n = part.values.length;
+  const hasPointers = part.pointers !== undefined;
+  const loops = part.loopTo !== undefined && n > 0;
+  const atNone = namesAt(part.pointers, n);
+  return (
+    <div>
+      <PartLabel>{part.label}</PartLabel>
+      <div className="flex flex-wrap items-start gap-y-2">
+        {part.values.map((value, i) => (
+          <div key={i} className="flex items-start">
+            <div className="flex flex-col items-center">
+              <span
+                className={`grid h-10 min-w-10 place-items-center rounded-full border-2 px-2.5 font-mono text-[0.9375rem] font-semibold transition-colors duration-200 ${paint(part.tones?.[i])}`}
+              >
+                {value}
+              </span>
+              {hasPointers && <Pointers names={namesAt(part.pointers, i)} />}
+            </div>
+            <span className="grid h-10 w-7 place-items-center text-ink">
+              <ArrowRight size={16} strokeWidth={3} aria-hidden />
+              <span className="sr-only">links to</span>
+            </span>
+          </div>
+        ))}
+        {loops ? (
+          <span className="inline-flex h-10 items-center gap-1.5 rounded-md border-2 border-dashed border-flame-700 px-2.5 font-mono text-[0.8125rem] font-semibold text-flame-700">
+            <CornerDownLeft size={14} strokeWidth={3} aria-hidden />
+            back to {part.values[part.loopTo!]}
+          </span>
+        ) : (
+          <div className="flex flex-col items-center">
+            <span className="grid h-10 place-items-center rounded-md border-2 border-dashed border-ink/30 px-2.5 font-mono text-[0.8125rem] font-semibold text-ink-soft">
+              None
+            </span>
+            {hasPointers && <Pointers names={atNone} />}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const TREE_COLUMN = 46;
+const TREE_ROW = 62;
+const TREE_NODE = 40;
+
+/** A binary tree: each node above and between its children. */
+function Tree({ part }: { part: Extract<Part, { kind: "tree" }> }) {
+  const spots = layoutTree(part.values);
+  const byIndex = new Map(spots.map((spot) => [spot.index, spot]));
+  const depth = Math.max(0, ...spots.map((spot) => spot.depth));
+  const hasPointers = part.pointers !== undefined;
+  const width = Math.max(1, spots.length) * TREE_COLUMN;
+  const height = depth * TREE_ROW + TREE_NODE + (hasPointers ? 34 : 4);
+  const centre = (column: number) => column * TREE_COLUMN + TREE_COLUMN / 2;
+  return (
+    <div>
+      <PartLabel>{part.label}</PartLabel>
+      {spots.length === 0 ? (
+        <span className="grid h-10 w-fit place-items-center rounded-md border-2 border-dashed border-ink/30 px-3 text-sm text-ink-soft">empty tree</span>
+      ) : (
+        <div className="relative" style={{ width, height }}>
+          <svg className="absolute inset-0 text-ink" width={width} height={height} aria-hidden>
+            {spots
+              .filter((spot) => spot.parent >= 0)
+              .map((spot) => {
+                const parent = byIndex.get(spot.parent)!;
+                return (
+                  <line
+                    key={spot.index}
+                    x1={centre(parent.column)}
+                    y1={parent.depth * TREE_ROW + TREE_NODE / 2}
+                    x2={centre(spot.column)}
+                    y2={spot.depth * TREE_ROW + TREE_NODE / 2}
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  />
+                );
+              })}
+          </svg>
+          {spots.map((spot) => (
+            <div
+              key={spot.index}
+              className="absolute flex flex-col items-center"
+              style={{ left: centre(spot.column) - TREE_NODE / 2, top: spot.depth * TREE_ROW, width: TREE_NODE }}
+            >
+              <span
+                className={`grid place-items-center rounded-full border-2 font-mono text-[0.875rem] font-semibold transition-colors duration-200 ${paint(part.tones?.[spot.index])}`}
+                style={{ width: TREE_NODE, height: TREE_NODE }}
+              >
+                {spot.value}
+              </span>
+              {hasPointers && <Pointers names={namesAt(part.pointers, spot.index)} />}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Value({ part }: { part: Extract<Part, { kind: "text" }> }) {
   return (
     <span className="inline-flex items-center gap-2">
@@ -233,6 +336,10 @@ export function FramePicture({ frame }: { frame: Frame }) {
           <Grid key={i} part={block} />
         ) : block.kind === "map" ? (
           <Dict key={i} part={block} />
+        ) : block.kind === "chain" ? (
+          <Chain key={i} part={block} />
+        ) : block.kind === "tree" ? (
+          <Tree key={i} part={block} />
         ) : (
           <Intervals key={i} part={block} />
         ),

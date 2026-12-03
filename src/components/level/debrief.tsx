@@ -7,7 +7,7 @@ import { patternOf } from "@/content/tiers";
 import type { Level } from "@/content/types";
 import { prefersReducedMotion } from "@/lib/client/motion";
 import { play } from "@/lib/client/sound";
-import { formatClock, formatScore, type ScoreSheet } from "@/lib/scoring";
+import { formatClock, formatScore, isWarmup, type ScoreSheet } from "@/lib/scoring";
 import { Dmd, type DmdDraw } from "../dmd";
 import { FilmViewer } from "../film";
 
@@ -89,6 +89,75 @@ interface DebriefProps {
 }
 
 const VERDICT = { 3: "Jackpot", 2: "Nice shot", 1: "Cleared" } as const;
+
+/** What a practice solve looks like: no score, the lesson, and the way back. */
+export function PracticeDone({ level, seconds, solves, onAgain }: { level: Level; seconds: number; solves: number | null; onAgain: () => void }) {
+  const primaryRef = useRef<HTMLAnchorElement>(null);
+  const pattern = patternOf(level.pattern);
+  const primer = primerForPattern(level.pattern);
+  useEffect(() => {
+    primaryRef.current?.focus();
+  }, []);
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="practice-title" className="fixed inset-0 z-50 overflow-y-auto bg-cabinet-950/95">
+      <div className="sunburst pointer-events-none absolute inset-x-0 top-0 h-[30rem]" aria-hidden />
+      <div className="relative mx-auto max-w-3xl px-4 py-10 sm:py-14">
+        <h2 id="practice-title" className="lettering pop -rotate-2 text-center text-[clamp(2.6rem,9vw,4.25rem)]">
+          Solved
+        </h2>
+        <p className="mx-auto mt-6 max-w-xl text-center text-lg text-cream-50">
+          Every target went down in {formatClock(seconds)}.{" "}
+          {solves === null ? "" : solves === 1 ? "That is your first practice solve of this one." : `You have solved this one ${solves} times in practice.`} Practice is
+          never scored, so the high-score table is unchanged.
+        </p>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-4">
+          <Link ref={primaryRef} href="/practice" className="btn btn-sun px-8 text-base" onClick={() => play("coin")}>
+            Pick another
+          </Link>
+          <button type="button" className="btn" onClick={onAgain}>
+            Practice this again
+          </button>
+          <Link href={`/play/${level.id}`} className="link font-semibold">
+            Play it for score
+          </Link>
+        </div>
+
+        <article className="rule-card mt-12 px-6 py-8 sm:px-9">
+          <h3 className="display text-2xl">Why it works</h3>
+          <p className="mt-3 text-[1.0625rem]">{level.debrief.summary}</p>
+          <dl className="mt-6 grid gap-x-8 gap-y-4 border-y-2 border-ink/15 py-5 sm:grid-cols-3">
+            <div>
+              <dt className="label text-ink-soft">Pattern</dt>
+              <dd className="condensed text-lg font-extrabold uppercase tracking-wide">{pattern.name}</dd>
+              {primer && (
+                <dd className="mt-0.5">
+                  <Link
+                    href={`/manual/${primer.id}`}
+                    target="_blank"
+                    className="text-[0.9375rem] font-semibold text-ink underline decoration-ink/40 underline-offset-4 hover:decoration-ink"
+                  >
+                    Read the manual page
+                    <span className="sr-only"> on {primer.title} (opens in a new tab)</span>
+                  </Link>
+                </dd>
+              )}
+            </div>
+            <div>
+              <dt className="label text-ink-soft">Time</dt>
+              <dd className="font-mono text-lg font-semibold">{level.debrief.time}</dd>
+            </div>
+            <div>
+              <dt className="label text-ink-soft">Extra space</dt>
+              <dd className="font-mono text-lg font-semibold">{level.debrief.space}</dd>
+            </div>
+          </dl>
+          <h3 className="heading mt-6 text-xl">{isWarmup(level) ? "What you can do now" : "In the interview"}</h3>
+          <p className="mt-2 text-[1.0625rem]">{level.debrief.interviewTip}</p>
+        </article>
+      </div>
+    </div>
+  );
+}
 
 /** Takes over the screen when a level is cleared: the payout, then what to learn from it. */
 export function Debrief({ level, result, onReplay }: DebriefProps) {
@@ -188,7 +257,7 @@ export function Debrief({ level, result, onReplay }: DebriefProps) {
             </div>
           </dl>
 
-          <h3 className="heading mt-6 text-xl">In the interview</h3>
+          <h3 className="heading mt-6 text-xl">{isWarmup(level) ? "What you can do now" : "In the interview"}</h3>
           <p className="mt-2 text-[1.0625rem]">{level.debrief.interviewTip}</p>
 
           <details className="mt-7 border-t-2 border-ink/15 pt-5">

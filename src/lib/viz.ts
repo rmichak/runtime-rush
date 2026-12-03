@@ -74,7 +74,33 @@ export interface TextPart {
   tone?: Tone;
 }
 
-export type Part = CellsPart | BarsPart | GridPart | MapPart | IntervalsPart | TextPart;
+/** A linked list: boxes joined by arrows, ending at None or looping back. */
+export interface ChainPart {
+  kind: "chain";
+  label?: string;
+  values: (string | number)[];
+  /** index -> tone */
+  tones?: Record<number, Tone>;
+  /** pointer name -> index it points at (values.length means None, past the last node) */
+  pointers?: Record<string, number>;
+  /** Index the last node links back to, for a list with a loop in it. */
+  loopTo?: number;
+}
+
+/**
+ * A binary tree. Values are in level order with null for a missing child, and
+ * nothing is listed under a missing node: [1, null, 2, 3] is 1 with a right
+ * child 2, whose left child is 3. Tones and pointers use the index in that list.
+ */
+export interface TreePart {
+  kind: "tree";
+  label?: string;
+  values: (string | number | null)[];
+  tones?: Record<number, Tone>;
+  pointers?: Record<string, number>;
+}
+
+export type Part = CellsPart | BarsPart | GridPart | MapPart | IntervalsPart | TextPart | ChainPart | TreePart;
 
 export interface Frame {
   /** One or two short sentences. Plain words, no code. */
@@ -112,6 +138,68 @@ export const intervals = (
   items: [number, number][],
   opts: Opts<IntervalsPart> & { label?: string } = {},
 ): IntervalsPart => ({ kind: "intervals", items: items.map((i) => [...i] as [number, number]), ...opts });
+
+/** A linked list. `chain([1, 2, 3], { pointers: { curr: 1 } })`. */
+export const chain = (
+  values: (string | number)[],
+  opts: Opts<ChainPart> & { label?: string } = {},
+): ChainPart => ({ kind: "chain", values: [...values], ...opts });
+
+/** A binary tree in level order. `tree([3, 9, 20, null, null, 15, 7], { tones: { 0: "lit" } })`. */
+export const tree = (
+  values: (string | number | null)[],
+  opts: Opts<TreePart> & { label?: string } = {},
+): TreePart => ({ kind: "tree", values: [...values], ...opts });
+
+export interface TreeSpot {
+  /** Index in the level-order list. */
+  index: number;
+  value: string | number;
+  depth: number;
+  /** Left-to-right position, counting from 0. */
+  column: number;
+  /** Index of the parent in the list, or -1 for the root. */
+  parent: number;
+}
+
+/** Where each node of a level-order tree is drawn. Shared by the renderer and the validator. */
+export function layoutTree(values: (string | number | null)[]): TreeSpot[] {
+  if (values.length === 0 || values[0] === null) return [];
+  interface Node {
+    index: number;
+    value: string | number;
+    depth: number;
+    parent: number;
+    left?: Node;
+    right?: Node;
+  }
+  const root: Node = { index: 0, value: values[0], depth: 0, parent: -1 };
+  const queue: Node[] = [root];
+  let at = 1;
+  for (let head = 0; head < queue.length && at < values.length; head++) {
+    const node = queue[head];
+    for (const side of ["left", "right"] as const) {
+      if (at >= values.length) break;
+      const value = values[at];
+      if (value !== null) {
+        const child: Node = { index: at, value, depth: node.depth + 1, parent: node.index };
+        node[side] = child;
+        queue.push(child);
+      }
+      at++;
+    }
+  }
+  const spots: TreeSpot[] = [];
+  let column = 0;
+  const walk = (node: Node | undefined) => {
+    if (!node) return;
+    walk(node.left);
+    spots.push({ index: node.index, value: node.value, depth: node.depth, column: column++, parent: node.parent });
+    walk(node.right);
+  };
+  walk(root);
+  return spots;
+}
 
 export const text = (label: string, value: string | number, tone?: Tone): TextPart => ({
   kind: "text",

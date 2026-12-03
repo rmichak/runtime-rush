@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { Comparator, TestCase } from "@/content/types";
+import type { Comparator, LevelIO, TestCase } from "@/content/types";
 import type { RunOutcome } from "@/lib/types";
 
 export type PythonStatus = "cold" | "booting" | "ready" | "broken";
@@ -11,6 +11,8 @@ export interface RunJob {
   fn: string;
   tests: TestCase[];
   mode: Comparator;
+  /** Set for levels that pass linked lists or trees, or that test a class. */
+  io?: LevelIO;
 }
 
 /** A whole test run is stopped after this long. Catches infinite loops and slow brute force. */
@@ -55,8 +57,14 @@ class PythonRunner {
           this.setStatus("broken");
           reject(new Error(message.message));
         } else if (message.type === "result") {
-          this.waiting.get(message.id)?.(message.outcome as RunOutcome);
+          const outcome = message.outcome as RunOutcome;
+          this.waiting.get(message.id)?.(outcome);
           this.waiting.delete(message.id);
+          if (outcome.restart) {
+            this.reset();
+            this.setStatus("cold");
+            void this.boot().catch(() => undefined);
+          }
         }
       };
       worker.onerror = () => {

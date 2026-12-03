@@ -103,9 +103,9 @@ export function Scores() {
           <div className="apron p-7 sm:p-9">
             <h2 className="display text-2xl text-sun-400">Nobody is on the table yet</h2>
             <p className="mt-3 max-w-[50ch] text-lg text-cabinet-200">
-              The first player to clear a level takes the top spot. It only takes one FizzBuzz.
+              The first player to clear a level takes the top spot. It only takes one level.
             </p>
-            <Link href={`/play/${LEVELS[0].id}`} className="btn btn-sun mt-6">
+            <Link href="/play" className="btn btn-sun mt-6">
               Play the first level
             </Link>
           </div>

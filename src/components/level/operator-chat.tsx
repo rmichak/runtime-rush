@@ -35,7 +35,7 @@ function Reply({ text }: { text: string }) {
 interface OperatorChatProps {
   levelId: string;
   /** Read at send time, so the tutor always sees the latest code and test run. */
-  getContext: () => { code: string; lastRun: string };
+  getContext: () => { code: string; lastRun: string; practice?: boolean };
 }
 
 /** The tutor. It streams its answers and never writes the solution. */

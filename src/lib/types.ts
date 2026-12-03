@@ -30,11 +30,27 @@ export interface LeaderboardRow {
 }
 
 /** What GET /api/me returns. */
+/** Outside accounts a player can sign in with. */
+export type Provider = "github" | "google";
+
+/** The signed-in player's account page. */
+export interface Account {
+  name: string;
+  createdAt: number;
+  methods: { password: boolean; providers: Provider[] };
+  /** Providers this copy of the game has keys for. */
+  available: Provider[];
+}
+
 export interface Me {
   user: { id: string; name: string } | null;
   progress: Progress;
+  /** level id -> times solved in practice mode. Never worth points. */
+  practice: Record<string, number>;
   total: number;
   place: number | null;
+  /** Outside accounts this copy of the game can sign in with. */
+  providers: Provider[];
 }
 
 /** One test's outcome, as the Python harness reports it. */
@@ -55,4 +71,6 @@ export interface RunOutcome {
   results: TestResult[];
   /** True when the run was killed for taking too long. */
   timedOut?: boolean;
+  /** True when Python broke and has to be started again before the next run. */
+  restart?: boolean;
 }

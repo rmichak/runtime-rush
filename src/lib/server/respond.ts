@@ -21,8 +21,40 @@ export async function respond<T>(work: () => Promise<T>): Promise<Response> {
   }
 }
 
-/** The JSON body, or an empty object when there is none or it is malformed. */
+/**
+ * Refuses a request that another website made from the player's browser.
+ *
+ * The session cookie is SameSite=Lax, which already keeps it off cross-site
+ * POSTs. This is the second lock: browsers say where a request came from, and
+ * anything that did not come from this site's own pages is turned away. A
+ * request with neither header is not from a browser, so there is no player's
+ * cookie riding along to protect.
+ */
+export function mustBeSameOrigin(request: Request): void {
+  const site = request.headers.get("sec-fetch-site");
+  if (site) {
+    if (site !== "same-origin" && site !== "none") throw new AuthError("That request did not come from this site.", 403);
+    return;
+  }
+  const origin = request.headers.get("origin");
+  if (!origin) return;
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host;
+  let from = "";
+  try {
+    from = new URL(origin).host;
+  } catch {
+    // An unparseable Origin is treated like a foreign one.
+  }
+  if (from !== host) throw new AuthError("That request did not come from this site.", 403);
+}
+
+/**
+ * The JSON body, or an empty object when there is none or it is malformed.
+ * Every route that changes something reads its body here, so this is also
+ * where cross-site requests are stopped.
+ */
 export async function body(request: Request): Promise<Record<string, unknown>> {
+  mustBeSameOrigin(request);
   try {
     const data: unknown = await request.json();
     return data && typeof data === "object" ? (data as Record<string, unknown>) : {};

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LEVELS, levelsInTier } from "@/content/levels";
+import { LEVELS, levelsInTier, levelsOnTable } from "@/content/levels";
+import { SIDE_TABLES } from "@/content/tables";
 import { PRIMER_GROUPS, primersInGroup } from "@/content/primers";
 import { TIERS } from "@/content/tiers";
 import { formatScore } from "@/lib/scoring";
@@ -149,11 +150,11 @@ export function Landing() {
       {/* The climb */}
       <section className="border-y-2 border-ink bg-cabinet-900">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-          <h2 className="heading text-[clamp(2rem,5vw,3rem)]">
-            Five zones, {LEVELS.length} levels, one at a time
-          </h2>
-          <p className="mt-3 max-w-[60ch] text-lg text-cabinet-200">
-            Clear a level to light its lamp and open the next. The climb starts at FizzBuzz and ends on N-Queens.
+          <h2 className="heading text-[clamp(2rem,5vw,3rem)]">From your first line of code to expert</h2>
+          <p className="mt-3 max-w-[62ch] text-lg text-cabinet-200">
+            {LEVELS.length} levels. First Ball starts from nothing for people who have never programmed. The main table climbs five zones from
+            FizzBuzz to N-Queens, one level at a time, and side tables drill one topic each. Practice mode opens every level with no clock and no
+            score.
           </p>
           <ol className="mt-10">
             {TIERS.map((tier) => (
@@ -163,22 +164,36 @@ export function Landing() {
               >
                 <div className="flex items-center gap-4">
                   <span className={`lamp size-11 ${ZONE_LAMP[tier.id]}`} data-lit="true">
-                    <span className="display text-lg">{tier.id}</span>
+                    {tier.id > 0 && <span className="display text-lg">{tier.id}</span>}
                   </span>
                   <div>
                     <h3 className={`display text-2xl ${ZONE_TEXT[tier.id]}`}>{tier.name}</h3>
                     <p className="label mt-1 text-cabinet-200">
-                      {tier.difficulty} · <span className="tabular">{formatScore(tier.base)}</span> a level
+                      {tier.id === 0 ? "Untimed, free hints" : tier.difficulty} · <span className="tabular">{formatScore(tier.base)}</span> a level
                     </p>
                   </div>
                 </div>
                 <p className="text-lg leading-relaxed text-cream-50">
-                  {levelsInTier(tier.id)
-                    .map((level) => level.title)
-                    .join(" · ") || tier.pitch}
+                  {(tier.id === 0 ? levelsOnTable("first-ball") : levelsInTier(tier.id)).map((level) => level.title).join(" · ") || tier.pitch}
                 </p>
               </li>
             ))}
+            {SIDE_TABLES.some((table) => levelsOnTable(table.id).length > 0) && (
+              <li className="grid items-baseline gap-x-8 gap-y-2 border-t-2 border-cabinet-600/60 py-6 md:grid-cols-[19rem_1fr]">
+                <div className="flex items-center gap-4">
+                  <span className="lamp lamp-sun size-11" data-lit="true" />
+                  <div>
+                    <h3 className="display text-2xl text-sun-400">Side tables</h3>
+                    <p className="label mt-1 text-cabinet-200">Open after Plunger Lane</p>
+                  </div>
+                </div>
+                <p className="text-lg leading-relaxed text-cream-50">
+                  {SIDE_TABLES.filter((table) => levelsOnTable(table.id).length > 0)
+                    .map((table) => `${table.name} (${levelsOnTable(table.id).length})`)
+                    .join(" · ")}
+                </p>
+              </li>
+            )}
           </ol>
         </div>
       </section>

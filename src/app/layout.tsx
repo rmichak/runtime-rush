@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     template: "%s | Runtime Rush",
   },
   description:
-    "Practice classic coding-interview algorithms in Python as a pinball game. Thirty levels from FizzBuzz to N-Queens, a score that drains while you think, hints that cost points, and a tutor that never gives away the answer.",
+    "Practice coding-interview algorithms in Python as a pinball game. From a first line of code to expert: a warm-up for brand-new programmers, a climb from FizzBuzz to N-Queens, side tables on linked lists, trees, graphs and more, and an untimed practice mode. The score drains while you think, hints cost points, and the tutor never gives away the answer.",
 };
 
 export const viewport: Viewport = {

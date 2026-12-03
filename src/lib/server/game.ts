@@ -1,6 +1,7 @@
 import "server-only";
-import { LEVELS, getLevel, levelIndex } from "@/content/levels";
+import { getLevel } from "@/content/levels";
 import type { Level } from "@/content/types";
+import { isUnlocked, nextOnTable } from "@/content/unlock";
 import { HINT_ORDER, scoreAttempt, type HintKind, type ScoreSheet } from "@/lib/scoring";
 import type { Attempt, LeaderboardRow, LevelRecord, Progress } from "@/lib/types";
 import { AuthError, type User } from "./auth";
@@ -16,14 +17,19 @@ export async function getProgress(userId: string): Promise<Progress> {
   return getStore().hgetall<LevelRecord>(`progress:${userId}`);
 }
 
+/** level id -> times solved in practice mode. */
+export async function getPractice(userId: string): Promise<Record<string, number>> {
+  return getStore().hgetall<number>(`practice:${userId}`);
+}
+
+/** Notes a practice solve. Any level can be practised, open or not, and it never touches the score. */
+export async function recordPractice(user: User, levelId: unknown): Promise<number> {
+  const level = mustGetLevel(levelId);
+  return getStore().hincr(`practice:${user.id}`, level.id);
+}
+
 export const totalScore = (progress: Progress): number =>
   Object.values(progress).reduce((sum, record) => sum + record.best, 0);
-
-/** A level opens once the one before it is cleared. The first is always open. */
-export function isUnlocked(level: Level, progress: Progress): boolean {
-  const at = levelIndex(level.id);
-  return at === 0 || Boolean(progress[LEVELS[at - 1].id]);
-}
 
 function mustGetLevel(levelId: unknown): Level {
   const level = typeof levelId === "string" ? getLevel(levelId) : undefined;
@@ -33,7 +39,7 @@ function mustGetLevel(levelId: unknown): Level {
 
 async function mustBeUnlocked(level: Level, userId: string): Promise<Progress> {
   const progress = await getProgress(userId);
-  if (!isUnlocked(level, progress)) throw new GameError("Clear the level before this one first.", 403);
+  if (!isUnlocked(level, progress)) throw new GameError("That level is not open yet. Clear the one before it on its table first.", 403);
   return progress;
 }
 
@@ -142,14 +148,13 @@ export async function clearLevel(user: User, levelId: unknown, code: unknown): P
   ]);
 
   const rank = await store.zrank(LEADERBOARD, user.id);
-  const at = levelIndex(level.id);
   return {
     sheet,
     previousBest: previous?.best ?? null,
     isBest,
     total,
     place: (rank ?? 0) + 1,
-    nextLevelId: LEVELS[at + 1]?.id ?? null,
+    nextLevelId: nextOnTable(level)?.id ?? null,
   };
 }
 

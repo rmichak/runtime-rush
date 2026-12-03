@@ -42,7 +42,33 @@ export function hurryUpValue(base: number, parSeconds: number, elapsedSeconds: n
   return roundScore(base * (1 - (1 - FLOOR) * t));
 }
 
+/**
+ * First Ball is for people writing their first lines of code: its value never
+ * drains, its hints are free and a missed submit costs nothing.
+ */
+export const isWarmup = (level: Level): boolean => level.tier === 0;
+export const drains = (level: Level): boolean => !isWarmup(level);
+
+/** What a level is worth at a moment in the attempt, before hints and misses. */
+export function valueAt(level: Level, elapsedSeconds: number): number {
+  const base = tierOf(level.tier).base;
+  return drains(level) ? hurryUpValue(base, level.parSeconds, elapsedSeconds) : base;
+}
+
 export const hintCost = (base: number, kind: HintKind): number => roundScore(base * HINTS[kind].cost);
+
+/** What a hint costs on a level. */
+export const hintPrice = (level: Level, kind: HintKind): number => (isWarmup(level) ? 0 : hintCost(tierOf(level.tier).base, kind));
+
+/** What a missed submit costs on a level. */
+export const missPrice = (level: Level): number => (isWarmup(level) ? 0 : roundScore(tierOf(level.tier).base * MISS_COST));
+
+/** What the level is worth right now: its value at this moment, less what hints and misses have cost. Never below the minimum award. */
+export function worthNow(level: Level, hints: HintKind[], misses: number, elapsedSeconds: number): number {
+  const base = tierOf(level.tier).base;
+  const spent = hints.reduce((sum, kind) => sum + hintPrice(level, kind), 0) + missPrice(level) * misses;
+  return Math.max(roundScore(base * MIN_AWARD), valueAt(level, elapsedSeconds) - spent);
+}
 
 export interface ScoreSheet {
   base: number;
@@ -63,9 +89,9 @@ export interface ScoreSheet {
 
 export function scoreAttempt(level: Level, elapsedSeconds: number, hints: HintKind[], misses: number): ScoreSheet {
   const base = tierOf(level.tier).base;
-  const hurryUp = hurryUpValue(base, level.parSeconds, elapsedSeconds);
-  const hintTotal = hints.reduce((sum, kind) => sum + hintCost(base, kind), 0);
-  const missTotal = roundScore(base * MISS_COST) * misses;
+  const hurryUp = valueAt(level, elapsedSeconds);
+  const hintTotal = hints.reduce((sum, kind) => sum + hintPrice(level, kind), 0);
+  const missTotal = missPrice(level) * misses;
   const skillShot = misses === 0 ? roundScore(base * SKILL_SHOT_BONUS) : 0;
   const cleanGlass = hints.length === 0 ? roundScore(base * CLEAN_GLASS_BONUS) : 0;
   const earned = Math.max(roundScore(base * MIN_AWARD), hurryUp - hintTotal - missTotal);

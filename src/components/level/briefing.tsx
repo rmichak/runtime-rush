@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { useCallback, type CSSProperties } from "react";
-import { levelIndex } from "@/content/levels";
+import { numberOf } from "@/content/levels";
 import { tierOf } from "@/content/tiers";
 import { prefersReducedMotion } from "@/lib/client/motion";
 import type { Level } from "@/content/types";
-import { BALL_SAVE_SECONDS, FLOOR, drainSeconds, formatClock, formatScore } from "@/lib/scoring";
+import { BALL_SAVE_SECONDS, FLOOR, drainSeconds, formatClock, formatScore, isWarmup } from "@/lib/scoring";
 import type { LevelRecord } from "@/lib/types";
 import { Dmd, type DmdDraw } from "../dmd";
 import { SoundToggle } from "../top-rail";
@@ -30,17 +30,18 @@ interface BriefingProps {
  */
 export function Briefing({ level, record, launching, error, onLaunch }: BriefingProps) {
   const tier = tierOf(level.tier);
-  const number = levelIndex(level.id) + 1;
+  const number = numberOf(level);
+  const warmup = isWarmup(level);
   const hidden = level.tests.filter((test) => test.hidden).length;
   const drainMinutes = Math.round(drainSeconds(level.parSeconds) / 60);
 
   const draw = useCallback<DmdDraw>(
     (b, time) => {
       b.text("BALL READY", 2, 0, { shade: prefersReducedMotion() || Math.floor(time / 600) % 2 === 0 ? 3 : 2 });
-      b.text("CLOCK STOPPED", 2, 9, { shade: 2 });
+      b.text(warmup ? "NO CLOCK" : "CLOCK STOPPED", 2, 9, { shade: 2 });
       b.right(formatScore(tier.base), b.cols - 3, 1, { scale: 2 });
     },
-    [tier.base],
+    [tier.base, warmup],
   );
 
   return (
@@ -82,7 +83,9 @@ export function Briefing({ level, record, launching, error, onLaunch }: Briefing
           </h2>
           <p className="mt-3 text-xl leading-snug text-cream-50">{level.blurb}</p>
           <p className="mt-3 text-cabinet-200">
-            Nothing is timed on this screen. The full problem appears when you launch, and that is when the clock starts.
+            {warmup
+              ? "Nothing on First Ball is timed, and every hint is free. The lesson and the task appear when you launch."
+              : "Nothing is timed on this screen. The full problem appears when you launch, and that is when the clock starts."}
           </p>
 
           <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y-2 border-cabinet-700 py-5">
@@ -100,8 +103,14 @@ export function Briefing({ level, record, launching, error, onLaunch }: Briefing
             <div className="col-span-2">
               <dt className="label text-cabinet-200">The clock</dt>
               <dd className="mt-0.5 text-[1.0625rem] text-cream-50">
-                Full value for the first {BALL_SAVE_SECONDS} seconds, then it drains to {formatScore(tier.base * FLOOR)} over about{" "}
-                {drainMinutes} minutes.
+                {warmup ? (
+                  "There is none. The level is worth its full value however long you take, and a missed submit costs nothing."
+                ) : (
+                  <>
+                    Full value for the first {BALL_SAVE_SECONDS} seconds, then it drains to {formatScore(tier.base * FLOOR)} over about{" "}
+                    {drainMinutes} minutes.
+                  </>
+                )}
               </dd>
             </div>
             {record && (
@@ -123,9 +132,16 @@ export function Briefing({ level, record, launching, error, onLaunch }: Briefing
           <p role="alert" className={`mt-4 font-semibold text-flame-400 ${error ? "" : "hidden"}`}>
             {error}
           </p>
-          <button type="button" className="btn btn-sun mt-5 w-full py-4 text-lg sm:w-auto sm:px-12" onClick={onLaunch} disabled={launching}>
-            {launching ? "Launching" : record ? "Launch again" : "Launch the ball"}
-          </button>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <button type="button" className="btn btn-sun w-full py-4 text-lg sm:w-auto sm:px-12" onClick={onLaunch} disabled={launching}>
+              {launching ? "Launching" : record ? "Launch again" : "Launch the ball"}
+            </button>
+            {!warmup && (
+              <Link href={`/practice/${level.id}`} className="font-semibold text-cream-50 underline decoration-cream-50/40 underline-offset-4 hover:decoration-cream-50">
+                Practise it first, unscored
+              </Link>
+            )}
+          </div>
         </section>
 
         <section className="rule-card px-6 py-7 sm:px-8" aria-labelledby="prep-heading">

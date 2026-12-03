@@ -3,7 +3,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { prepFor, techniquePageFor } from "@/content/prep";
 import { patternOf } from "@/content/tiers";
 import type { Level } from "@/content/types";
-import { HINTS, type HintKind } from "@/lib/scoring";
+import { HINTS, isWarmup, type HintKind } from "@/lib/scoring";
 
 /** Override with TUTOR_MODEL to trade capability for cost. */
 export const TUTOR_MODEL = process.env.TUTOR_MODEL || "claude-opus-5-5";
@@ -42,7 +42,7 @@ export function tutorSystemPrompt(level: Level, bought: HintKind[]): string {
 # The level the player is on
 
 Title: ${level.title}
-They must write: def ${level.fn}(...)
+They must write: ${level.io?.call === "ops" ? `class ${level.fn} (the tests create one and call its methods)` : `def ${level.fn}(...)`}${level.io?.args?.some((kind) => kind !== "plain") || level.io?.result ? "\nLinked lists and trees reach their code as ListNode / TreeNode objects. The game shows them as Python lists: a linked list as its values in order, a tree level by level with None for a missing child." : ""}${isWarmup(level) ? "\nThis is First Ball, the warm-up table for people writing their very first lines of code. Assume they know nothing beyond what the level teaches. Use everyday words, explain any term the first time, and be patient and encouraging." : ""}
 
 ${level.statement}
 
@@ -135,7 +135,8 @@ export function shapeConversation(raw: unknown, code: string, lastRun: string): 
  * Returns the number of characters that are safe to show, or null if all of it is.
  */
 export function spoilerCutoff(text: string, fn: string): number | null {
-  const definition = new RegExp(`\\bdef\\s+${fn}\\b`).exec(text);
+  // fn is a level's function or class name: letters, digits and underscores only.
+  const definition = new RegExp(`\\b(?:def|class)\\s+${fn}\\b`).exec(text);
   if (definition) return definition.index;
 
   // More than five lines inside code fences, in total, is a solution being written.

@@ -1,4 +1,6 @@
 import { Film, cells, chars, dict, span, text, tone } from "@/lib/viz";
+import { inOrder } from "./ids";
+import { pythonMore } from "./python-more";
 import type { Primer } from "./types";
 
 const functions: Primer = {
@@ -759,4 +761,4 @@ print(sorted(names, key=len))           # ['al', 'Cleo', 'Beatrix']`,
   },
 };
 
-export const python: Primer[] = [functions, conditionals, loops, arithmetic, strings, lists];
+export const python: Primer[] = inOrder("python", [functions, conditionals, loops, arithmetic, strings, lists], pythonMore);

@@ -1,4 +1,6 @@
 import { Film, cells, dict, grid, span, text, tone } from "@/lib/viz";
+import { inOrder } from "./ids";
+import { structuresMore } from "./structures-more";
 import type { Primer } from "./types";
 
 const dicts: Primer = {
@@ -747,4 +749,4 @@ print(trap)                 # [[9, 0, 0], [9, 0, 0]]`,
   },
 };
 
-export const structures: Primer[] = [dicts, sets, stacks, queues, heaps, grids];
+export const structures: Primer[] = inOrder("structures", [dicts, sets, stacks, queues, heaps, grids], structuresMore);

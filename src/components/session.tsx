@@ -11,7 +11,7 @@ interface Session {
   signOut: () => Promise<void>;
 }
 
-const SIGNED_OUT: Me = { user: null, progress: {}, total: 0, place: null };
+const SIGNED_OUT: Me = { user: null, progress: {}, practice: {}, total: 0, place: null, providers: [] };
 /** Who is playing, or the signed-out answer if the server cannot be reached. */
 const loadMe = () => api<Me>("/api/me").catch(() => SIGNED_OUT);
 

@@ -18,8 +18,10 @@ executes on the server. Accounts and the leaderboard live in Redis.
 ## Users
 
 People preparing for coding interviews who want to practice classic algorithm problems in
-Python, from first-timers who have never written FizzBuzz to people drilling expert-level
-problems. *(inferred)* Many are students practicing on a laptop in short sessions.
+Python, from people who have never written a line of code to people drilling expert-level
+problems. The owner asked for "a really dirt-simple start" for absolute beginners that takes
+them "all the way through" to expert. *(inferred)* Many are students practicing on a laptop
+in short sessions.
 
 ## Product Purpose
 
@@ -39,13 +41,19 @@ solution.
 - A level is played in one sitting: read the problem, write Python, run the tests, submit.
 - Problems are the common interview set (FizzBuzz, Two Sum, Valid Parentheses, and so on),
   written fresh for this product.
-- Registration is a callsign and a password. No email.
+- Sign-in is GitHub, Google, or a callsign and a password. No email or real name is stored;
+  the callsign is the only public identity.
 - A public leaderboard ranks players by total score.
 
 ## Capabilities and Constraints
 
 - Timer on every level; points fall the longer a level takes.
-- Five difficulty tiers, cleared in order, one level at a time.
+- First Ball: an untimed warm-up for people who have never programmed. Free hints, no score
+  drain, misses cost nothing.
+- The main table: five difficulty tiers, cleared in order, one level at a time.
+- Side tables, one topic each, open after the first tier. They never block the main climb.
+- Practice mode: every level, no clock, no score, no locks, free hints. It never touches the
+  leaderboard.
 - Hints are bought with points. Several kinds of hint exist.
 - A tutor chatbot answers questions about the current problem and must not give the solution.
 - Visual explainers animate what a problem is asking.
@@ -73,5 +81,6 @@ entries shown anywhere must be real players.
 1. Speed is the score. The clock is always visible and always matters.
 2. Help costs something. A hint is a trade, never a giveaway.
 3. The tutor teaches the pattern and never writes the answer.
-4. One level at a time. Progress is a visible climb from beginner to expert.
+4. One level at a time. Progress is a visible climb from a first line of code to expert.
+   Side tables and practice widen the climb; they never replace it.
 5. Show the problem, do not only describe it.

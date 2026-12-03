@@ -7,53 +7,17 @@
  *
  * For each page it checks that the writing is complete and plain, that every
  * code snippet really runs under Python, and that its animation can be drawn.
- * Run over the whole set, it also checks that all fifteen patterns have a
- * page and that each level's reading list is sound.
+ * Run over the whole set, it also checks that each level's reading list is sound.
  */
 import { spawnSync } from "node:child_process";
+import { PRIMER_ORDER, PRIMER_PATTERN, prepProblem } from "../src/content/primers/ids";
 import type { Primer, PrimerGroup, PrimerId } from "../src/content/primers/types";
-import type { PatternId } from "../src/content/types";
 import { checkFilm } from "./lib/frames.mjs";
 
-const EXPECTED: Record<PrimerGroup, PrimerId[]> = {
-  python: ["functions", "conditionals", "loops", "arithmetic", "strings", "lists"],
-  structures: ["dicts", "sets", "stacks", "queues", "heaps", "grids"],
-  techniques: [
-    "big-o",
-    "recursion",
-    "hashing",
-    "two-pointers",
-    "sliding-window",
-    "binary-search",
-    "sorting",
-    "greedy",
-    "prefix-sums",
-    "dynamic-programming",
-    "graph-search",
-    "backtracking",
-  ],
-};
+const EXPECTED = PRIMER_ORDER;
+const PATTERN_OF = PRIMER_PATTERN;
 
-/** Which page teaches which pattern. Pages not listed here teach none. */
-const PATTERN_OF: Partial<Record<PrimerId, PatternId>> = {
-  loops: "loops",
-  strings: "strings",
-  arithmetic: "math",
-  stacks: "stack",
-  heaps: "heap",
-  hashing: "hashmap",
-  "two-pointers": "twopointers",
-  "sliding-window": "window",
-  "binary-search": "binarysearch",
-  sorting: "sorting",
-  greedy: "greedy",
-  "prefix-sums": "prefix",
-  "dynamic-programming": "dp",
-  "graph-search": "graph",
-  backtracking: "backtracking",
-};
-
-const FILM_OPTIONAL: PrimerId[] = ["functions", "conditionals", "arithmetic", "big-o"];
+const FILM_OPTIONAL: PrimerId[] = ["functions", "conditionals", "arithmetic", "big-o", "errors", "classes", "structure-design"];
 const LINK_HOSTS = ["docs.python.org", "wiki.python.org", "en.wikipedia.org"];
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -191,25 +155,20 @@ for (const group of groups) {
 // Set-wide checks only make sense when every file was loaded.
 if (!only.length) {
   const { LEVELS } = await import("../src/content/levels");
-  const { PREP } = await import("../src/content/prep");
+  const { PREP, prepIds } = await import("../src/content/prep");
   const prepProblems: string[] = [];
   for (const level of LEVELS) {
-    const list = PREP[level.id];
-    if (!list) {
+    const list = prepIds(level);
+    if (list.length === 0) {
       prepProblems.push(`${level.id}: no reading list`);
       continue;
     }
     if (list.length < 2 || list.length > 4) prepProblems.push(`${level.id}: ${list.length} pages (want 2-4)`);
     if (new Set(list).size !== list.length) prepProblems.push(`${level.id}: lists a page twice`);
     for (const id of list) {
-      const primer = seen.get(id);
-      if (!primer) {
-        prepProblems.push(`${level.id}: unknown page "${id}"`);
-        continue;
-      }
-      // A reading list is background. It must not hand over what the Pattern Lamp sells.
-      if (primer.group === "techniques" && primer.pattern) prepProblems.push(`${level.id}: "${id}" is a technique page and cannot be pre-reading`);
-      if (level.tier > 1 && primer.pattern === level.pattern) prepProblems.push(`${level.id}: "${id}" teaches this level's own pattern`);
+      const problem = prepProblem(id, level);
+      if (problem) prepProblems.push(`${level.id}: ${problem}`);
+      else if (!seen.has(id)) prepProblems.push(`${level.id}: page "${id}" is not written yet`);
     }
   }
   for (const id of Object.keys(PREP)) {
@@ -217,7 +176,7 @@ if (!only.length) {
   }
   if (prepProblems.length) {
     failed++;
-    console.log("FAIL  reading lists (src/content/prep.ts)");
+    console.log("FAIL  reading lists");
     for (const problem of prepProblems) console.log(`        - ${problem}`);
   } else {
     console.log(`ok    reading lists for ${LEVELS.length} levels`);

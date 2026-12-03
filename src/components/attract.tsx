@@ -69,7 +69,7 @@ export function AttractDisplay({ champion }: { champion: LeaderboardRow | null }
       cols={128}
       rows={32}
       draw={draw}
-      label="Display cycling the pitch: a hurry-up score draining from 100,000, thirty levels from FizzBuzz to N-Queens, hints cost points, the grand champion, press start."
+      label={`Display cycling the pitch: a hurry-up score draining from 100,000, ${LEVELS.length} levels from your first line of code to expert, hints cost points, the grand champion, press start.`}
     />
   );
 }

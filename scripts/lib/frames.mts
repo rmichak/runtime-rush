@@ -1,5 +1,5 @@
 /** Checks that explainer frames can be drawn. Shared by the level and primer validators. */
-import type { Frame, Part } from "../../src/lib/viz";
+import { layoutTree, type Frame, type Part } from "../../src/lib/viz";
 
 export function checkPart(part: Part, where: string, problems: string[]) {
   const inRange = (i: number, n: number, allowEnd = false) => Number.isInteger(i) && i >= 0 && (allowEnd ? i <= n : i < n);
@@ -31,6 +31,29 @@ export function checkPart(part: Part, where: string, problems: string[]) {
     for (const [s, e] of part.items) if (!(s <= e)) problems.push(`${where}: interval [${s}, ${e}] is backwards`);
     for (const key of Object.keys(part.tones ?? {})) {
       if (!inRange(Number(key), part.items.length)) problems.push(`${where}: interval tone ${key} out of range`);
+    }
+  } else if (part.kind === "chain") {
+    const n = part.values.length;
+    if (n > 10) problems.push(`${where}: a chain of ${n} nodes is too long to draw (max 10)`);
+    for (const key of Object.keys(part.tones ?? {})) {
+      if (!inRange(Number(key), n)) problems.push(`${where}: tone index ${key} out of range 0..${n - 1}`);
+    }
+    for (const [name, at] of Object.entries(part.pointers ?? {})) {
+      if (!inRange(at, n, true)) problems.push(`${where}: pointer "${name}" at ${at} out of range`);
+    }
+    if (part.loopTo !== undefined && !inRange(part.loopTo, n)) problems.push(`${where}: loopTo ${part.loopTo} out of range`);
+  } else if (part.kind === "tree") {
+    const spots = layoutTree(part.values);
+    if (spots.length === 0) problems.push(`${where}: empty tree`);
+    if (spots.length > 15) problems.push(`${where}: a tree of ${spots.length} nodes is too big to draw (max 15)`);
+    if (spots.some((spot) => spot.depth > 4)) problems.push(`${where}: tree is more than 5 levels deep`);
+    const drawn = new Set(spots.map((spot) => spot.index));
+    if (part.values.some((value, i) => value !== null && !drawn.has(i))) problems.push(`${where}: the level-order list has values under a missing node`);
+    for (const key of Object.keys(part.tones ?? {})) {
+      if (!drawn.has(Number(key))) problems.push(`${where}: tone index ${key} is not a node`);
+    }
+    for (const [name, at] of Object.entries(part.pointers ?? {})) {
+      if (!drawn.has(at)) problems.push(`${where}: pointer "${name}" at ${at} is not a node`);
     }
   } else if (part.kind === "text") {
     if (!part.label) problems.push(`${where}: text part needs a label`);

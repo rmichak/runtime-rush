@@ -18,9 +18,13 @@ export interface Store {
   decr(key: string): Promise<void>;
   hget<T>(key: string, field: string): Promise<T | null>;
   hset(key: string, field: string, value: unknown): Promise<void>;
+  hdel(key: string, field: string): Promise<void>;
+  /** Adds 1 to a whole-number field and returns the new count. */
+  hincr(key: string, field: string): Promise<number>;
   hgetall<T>(key: string): Promise<Record<string, T>>;
   hmget<T>(key: string, fields: string[]): Promise<(T | null)[]>;
   zadd(key: string, score: number, member: string): Promise<void>;
+  zrem(key: string, member: string): Promise<void>;
   /** Highest scores first. */
   ztop(key: string, count: number): Promise<{ member: string; score: number }[]>;
   /** Position from the top, 0-based. Null when absent. */
@@ -66,6 +70,10 @@ function upstash(url: string, token: string): Store {
     async hset(key, field, value) {
       await redis.hset(k(key), { [field]: value });
     },
+    async hdel(key, field) {
+      await redis.hdel(k(key), field);
+    },
+    hincr: (key, field) => redis.hincrby(k(key), field, 1),
     async hgetall<T>(key: string) {
       return ((await redis.hgetall(k(key))) ?? {}) as Record<string, T>;
     },
@@ -76,6 +84,9 @@ function upstash(url: string, token: string): Store {
     },
     async zadd(key, score, member) {
       await redis.zadd(k(key), { score, member });
+    },
+    async zrem(key, member) {
+      await redis.zrem(k(key), member);
     },
     async ztop(key, count) {
       const flat = (await redis.zrange(k(key), 0, count - 1, { rev: true, withScores: true })) as (string | number)[];
@@ -149,6 +160,16 @@ function memory(): Store {
     async hset(key, field, value) {
       put(key, { ...hash(key), [field]: copy(value) });
     },
+    async hdel(key, field) {
+      const rest = { ...hash(key) };
+      delete rest[field];
+      put(key, rest);
+    },
+    async hincr(key, field) {
+      const count = (Number(hash(key)[field]) || 0) + 1;
+      put(key, { ...hash(key), [field]: count });
+      return count;
+    },
     async hgetall<T>(key: string) {
       return copy<Record<string, T>>(hash(key));
     },
@@ -158,6 +179,11 @@ function memory(): Store {
     },
     async zadd(key, score, member) {
       put(key, { ...zset(key), [member]: score });
+    },
+    async zrem(key, member) {
+      const rest = { ...zset(key) };
+      delete rest[member];
+      put(key, rest);
     },
     async ztop(key, count) {
       return ranked(key).slice(0, count);

@@ -4,32 +4,21 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Lock, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { levelIndex } from "@/content/levels";
-import { tierOf } from "@/content/tiers";
+import { numberOf } from "@/content/levels";
+import { patternOf, tierOf } from "@/content/tiers";
 import type { Level, TestCase } from "@/content/types";
 import { api, ApiError } from "@/lib/client/api";
 import { prefersReducedMotion } from "@/lib/client/motion";
 import { python, usePythonStatus } from "@/lib/client/python";
 import { play } from "@/lib/client/sound";
-import {
-  BALL_SAVE_SECONDS,
-  HINTS,
-  MIN_AWARD,
-  MISS_COST,
-  formatClock,
-  formatScore,
-  hintCost,
-  hurryUpValue,
-  roundScore,
-  type HintKind,
-} from "@/lib/scoring";
+import { BALL_SAVE_SECONDS, HINTS, formatClock, formatScore, hintPrice, isWarmup, missPrice, worthNow, type HintKind } from "@/lib/scoring";
 import type { Attempt, RunOutcome, TestResult } from "@/lib/types";
 import { Dmd, type DmdDraw } from "../dmd";
 import { FilmViewer } from "../film";
 import { useSession } from "../session";
 import { SoundToggle } from "../top-rail";
 import { ZONE_LAMP } from "../zone";
-import { Debrief, type ClearResult } from "./debrief";
+import { Debrief, PracticeDone, type ClearResult } from "./debrief";
 import { HintRack } from "./hint-rack";
 import { OperatorChat } from "./operator-chat";
 import { PrepPanel } from "./prep-panel";
@@ -51,13 +40,6 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
-
-/** What the level is worth right now: the draining value, less what hints and misses have cost. */
-function worthNow(level: Level, attempt: Attempt, elapsedSeconds: number): number {
-  const base = tierOf(level.tier).base;
-  const spent = attempt.hints.reduce((sum, kind) => sum + hintCost(base, kind), 0) + roundScore(base * MISS_COST) * attempt.misses;
-  return Math.max(roundScore(base * MIN_AWARD), hurryUpValue(base, level.parSeconds, elapsedSeconds) - spent);
-}
 
 /** The latest run in words, for the tutor to read. */
 function describeRun(outcome: RunOutcome | null, tests: TestCase[]): string {
@@ -131,16 +113,25 @@ export interface LevelPlayProps {
   alreadyCleared: boolean;
   /** Leave this attempt and go back to the briefing for a fresh one. */
   onReplay: () => void;
+  /**
+   * Practice mode: no clock, no score, every hint free, nothing sent to the
+   * server but a note that the level was solved. Any level can be practised.
+   */
+  practice?: boolean;
 }
 
-/** A level in play: the clock is running. */
-export function LevelPlay({ level, userId, started, clockOffset, savedSolution, alreadyCleared, onReplay }: LevelPlayProps) {
+/** A level in play: the clock is running, unless this is practice. */
+export function LevelPlay({ level, userId, started, clockOffset, savedSolution, alreadyCleared, onReplay, practice = false }: LevelPlayProps) {
   const levelId = level.id;
   const tier = tierOf(level.tier);
-  const number = levelIndex(levelId) + 1;
+  const number = numberOf(level);
+  const warmup = isWarmup(level);
+  // On First Ball and in practice a hint costs nothing.
+  const free = practice || warmup;
   const { refresh } = useSession();
   const pythonStatus = usePythonStatus();
-  const draftKey = `rr_draft:${userId}:${levelId}`;
+  // Practice keeps its own draft, so practising never pre-fills a scored attempt.
+  const draftKey = `${practice ? "rr_practice" : "rr_draft"}:${userId}:${levelId}`;
 
   const [attempt, setAttempt] = useState<Attempt>(started);
   // Bring back whatever the player had typed last time.
@@ -155,6 +146,7 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
   const [notice, setNotice] = useState<string | null>(null);
   const [hintError, setHintError] = useState<string | null>(null);
   const [cleared, setCleared] = useState<ClearResult | null>(null);
+  const [solved, setSolved] = useState<{ seconds: number; solves: number | null } | null>(null);
   const [fresh, setFresh] = useState<HintKind | null>(null);
   const [nudging, setNudging] = useState(false);
   const [spoken, setSpoken] = useState("");
@@ -184,10 +176,14 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
 
   // A spoken version of the display for screen readers, refreshed now and then.
   useEffect(() => {
-    if (cleared) return;
+    if (cleared || solved) return;
     const say = () => {
       const elapsed = (Date.now() + clockOffset - attempt.startedAt) / 1000;
-      setSpoken(`Level value ${formatScore(worthNow(level, attempt, elapsed))}. Time ${formatClock(elapsed)}.`);
+      setSpoken(
+        practice
+          ? `Practice. Time ${formatClock(elapsed)}.`
+          : `Level value ${formatScore(worthNow(level, attempt.hints, attempt.misses, elapsed))}. Time ${formatClock(elapsed)}.`,
+      );
     };
     const first = window.setTimeout(say, 0);
     const timer = window.setInterval(say, 20_000);
@@ -195,7 +191,7 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
       window.clearTimeout(first);
       window.clearInterval(timer);
     };
-  }, [attempt, cleared, clockOffset, level]);
+  }, [attempt, cleared, solved, clockOffset, level, practice]);
 
   const draw = useCallback<DmdDraw>(
     (b) => {
@@ -209,24 +205,36 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
         return;
       }
       const elapsed = (Date.now() + clockOffset - current.startedAt) / 1000;
+      if (practice) {
+        b.text("PRACTICE", 2, 0, { shade: 3 });
+        b.text("NO SCORE", 2, 9, { shade: 2 });
+        b.right(formatClock(elapsed), b.cols - 3, 1, { scale: 2 });
+        return;
+      }
+      if (warmup) {
+        b.text("WARM-UP", 2, 0, { shade: 3 });
+        b.text("NO CLOCK", 2, 9, { shade: 2 });
+        b.right(formatScore(worthNow(level, current.hints, current.misses, elapsed)), b.cols - 3, 1, { scale: 2 });
+        return;
+      }
       const saving = elapsed < BALL_SAVE_SECONDS;
       b.text(saving ? "BALL SAVE" : "HURRY-UP", 2, 0, { shade: saving && (prefersReducedMotion() || Math.floor(elapsed * 2) % 2 === 0) ? 3 : 2 });
       b.text(formatClock(elapsed), 2, 9, { shade: 2 });
-      b.right(formatScore(worthNow(level, current, elapsed)), b.cols - 3, 1, { scale: 2 });
+      b.right(formatScore(worthNow(level, current.hints, current.misses, elapsed)), b.cols - 3, 1, { scale: 2 });
     },
-    [clockOffset, level],
+    [clockOffset, level, practice, warmup],
   );
 
   const execute = useCallback(
     async (kind: "run" | "submit") => {
-      if (busy || cleared) return;
+      if (busy || cleared || solved) return;
       setBusy(kind);
       setNotice(null);
       setSelected(null);
       setRevealed(0);
       play("coin");
       const tests = kind === "run" ? level.tests.filter((t) => !t.hidden) : level.tests;
-      const result = await python.run({ code: codeRef.current, fn: level.fn, tests, mode: level.comparator ?? "exact" });
+      const result = await python.run({ code: codeRef.current, fn: level.fn, tests, mode: level.comparator ?? "exact", io: level.io });
       setOutcome(result);
       setRanTests(tests);
 
@@ -245,7 +253,18 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
       if (firstFail >= 0) setSelected(level.tests.indexOf(tests[firstFail]));
 
       try {
-        if (kind === "submit" && allDown) {
+        if (practice && kind === "submit" && allDown) {
+          play("jackpot");
+          const seconds = (Date.now() - attemptRef.current.startedAt) / 1000;
+          const solves = await api<{ solves: number }>("/api/practice/done", { levelId })
+            .then((data) => data.solves)
+            .catch(() => null);
+          setSolved({ seconds, solves });
+          void refresh();
+        } else if (practice && kind === "submit") {
+          if (!result.fatal) flash("NOT YET");
+          setNotice("Not every target went down. In practice that costs nothing: pick a red target to see why.");
+        } else if (kind === "submit" && allDown) {
           const data = await api<ClearResult>("/api/attempt/clear", { levelId, code: codeRef.current });
           play("jackpot");
           setCleared(data);
@@ -253,9 +272,13 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
         } else if (kind === "submit") {
           const data = await api<{ attempt: Attempt }>("/api/attempt/miss", { levelId });
           setAttempt(data.attempt);
-          const cost = formatScore(roundScore(tier.base * MISS_COST));
-          if (!result.fatal) flash(`MISS -${cost}`);
-          setNotice(`That submit missed, which cost ${cost}. Run is free: use it to check the visible targets first.`);
+          const cost = missPrice(level);
+          if (!result.fatal) flash(cost ? `MISS -${formatScore(cost)}` : "MISS");
+          setNotice(
+            cost
+              ? `That submit missed, which cost ${formatScore(cost)}. Run is free: use it to check the visible targets first.`
+              : "That submit missed. On First Ball a miss costs nothing, so look at the red target and try again.",
+          );
         } else if (allDown) {
           flash("READY TO SUBMIT");
           setNotice("Every visible target is down. Submit to try the hidden ones and bank the level.");
@@ -265,7 +288,7 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
       }
       setBusy(null);
     },
-    [busy, cleared, flash, level, levelId, refresh, tier.base],
+    [busy, cleared, solved, flash, level, levelId, practice, refresh],
   );
 
   const run = useCallback(() => void execute("run"), [execute]);
@@ -274,6 +297,17 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
   const buy = useCallback(
     async (kind: HintKind) => {
       if (busy) return;
+      if (practice) {
+        // Nothing to pay for, so nothing to tell the server.
+        setAttempt((current) => (current.hints.includes(kind) ? current : { ...current, hints: [...current.hints, kind] }));
+        setFresh(kind);
+        play("nudge");
+        if (kind === "xray") {
+          setFilm("xray");
+          window.setTimeout(() => setTab("explainer"), 650);
+        }
+        return;
+      }
       setBusy("hint");
       setHintError(null);
       try {
@@ -281,7 +315,8 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
         setAttempt(data.attempt);
         setFresh(kind);
         play("nudge");
-        flash(`${HINTS[kind].name.toUpperCase()} -${formatScore(hintCost(tier.base, kind))}`);
+        const price = hintPrice(level, kind);
+        flash(price ? `${HINTS[kind].name.toUpperCase()} -${formatScore(price)}` : HINTS[kind].name.toUpperCase());
         // Buying a hint shoves the cabinet. That is what a nudge is.
         setNudging(true);
         window.setTimeout(() => setNudging(false), 560);
@@ -294,16 +329,17 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
       }
       setBusy(null);
     },
-    [busy, flash, levelId, tier.base],
+    [busy, flash, level, levelId, practice],
   );
 
   const getChatContext = useCallback(
-    () => ({ code: codeRef.current, lastRun: describeRun(outcomeRef.current.outcome, outcomeRef.current.tests) }),
-    [],
+    () => ({ code: codeRef.current, lastRun: describeRun(outcomeRef.current.outcome, outcomeRef.current.tests), practice }),
+    [practice],
   );
 
   const bought = attempt.hints;
   const xrayOpen = bought.includes("xray") || alreadyCleared;
+  const finished = cleared !== null || solved !== null;
   const resultFor = (test: TestCase): TestResult | undefined => {
     const at = ranTests.indexOf(test);
     return at >= 0 && at < revealed ? outcome?.results[at] : undefined;
@@ -317,11 +353,14 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
   return (
     <div className={`flex min-h-dvh flex-col lg:h-dvh ${nudging ? "nudging" : ""}`}>
       {/* While the payout screen is up, the level behind it is out of reach of the keyboard and screen readers. */}
-      <header className="border-b-2 border-ink bg-cabinet-900" inert={cleared !== null}>
+      <header className="border-b-2 border-ink bg-cabinet-900" inert={finished}>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-2.5">
-          <Link href="/play" className="label flex items-center gap-1.5 rounded-full py-2 pr-2 text-cabinet-200 transition-colors hover:text-sun-400">
+          <Link
+            href={practice ? "/practice" : "/play"}
+            className="label flex items-center gap-1.5 rounded-full py-2 pr-2 text-cabinet-200 transition-colors hover:text-sun-400"
+          >
             <ArrowLeft size={17} strokeWidth={3} aria-hidden />
-            Playfield
+            {practice ? "Practice" : "Playfield"}
           </Link>
           <div className="flex min-w-0 items-center gap-3">
             <span className={`lamp size-9 ${ZONE_LAMP[level.tier]}`} data-lit="true">
@@ -330,12 +369,12 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
             <div className="min-w-0">
               <h1 className="heading truncate text-xl sm:text-2xl">{level.title}</h1>
               <p className="label text-[0.75rem] text-cabinet-200">
-                {tier.name} · {tier.difficulty}
+                {practice ? `Practice · ${patternOf(level.pattern).name}` : `${tier.name} · ${tier.difficulty}`}
               </p>
             </div>
           </div>
           <div className="order-last w-full sm:order-none sm:ml-auto sm:w-[26.125rem] xl:w-[31.125rem]">
-            <Dmd cols={160} rows={16} draw={draw} label="Level value and clock" />
+            <Dmd cols={160} rows={16} draw={draw} label={practice ? "Practice stopwatch" : "Level value and clock"} />
             <p className="sr-only" aria-live="off">
               {spoken}
             </p>
@@ -346,7 +385,7 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
         </div>
       </header>
 
-      <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(23rem,5fr)_minmax(0,7fr)]" inert={cleared !== null}>
+      <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(23rem,5fr)_minmax(0,7fr)]" inert={finished}>
         {/* The instruction card: problem, explainer, hints, tutor */}
         <section className="rule-card flex min-h-0 min-w-0 flex-col" aria-label="Level information">
           {/* The rule under the tabs is an inset shadow, so the strip can scroll sideways on a phone and the open tab still covers it. */}
@@ -414,7 +453,13 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
               </div>
             )}
 
-            {tab === "prep" && <PrepPanel level={level} techniqueOpen={bought.includes("pattern") || alreadyCleared} />}
+            {tab === "prep" && (
+              <PrepPanel
+                level={level}
+                techniqueOpen={practice || bought.includes("pattern") || alreadyCleared}
+                intro={practice || warmup ? "The background this level leans on. Nothing is timed here, so take as long as you like." : undefined}
+              />
+            )}
 
             {tab === "explainer" && (
               <div>
@@ -445,6 +490,8 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
                 level={level}
                 bought={bought}
                 fresh={fresh}
+                free={free}
+                practice={practice}
                 error={hintError}
                 busy={busy !== null}
                 onBuy={(kind) => void buy(kind)}
@@ -516,7 +563,11 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
                 <p className="text-cabinet-200">
                   {outcome
                     ? "Pick a target to see what it checked."
-                    : "Run tries the numbered targets and costs nothing. Submit goes for all of them, hidden ones included, and a miss costs 3%."}
+                    : practice
+                      ? "Run tries the numbered targets. Submit goes for all of them, hidden ones included. Nothing here is scored."
+                      : warmup
+                        ? "Run tries the numbered targets. Submit goes for all of them and banks the level. A miss costs nothing here."
+                        : "Run tries the numbered targets and costs nothing. Submit goes for all of them, hidden ones included, and a miss costs 3%."}
                 </p>
               )}
               {notice && !busy && <p className="mt-2 font-semibold text-sun-400">{notice}</p>}
@@ -534,6 +585,7 @@ export function LevelPlay({ level, userId, started, clockOffset, savedSolution, 
       </main>
 
       {cleared && <Debrief level={level} result={cleared} onReplay={onReplay} />}
+      {solved && <PracticeDone level={level} seconds={solved.seconds} solves={solved.solves} onAgain={onReplay} />}
     </div>
   );
 }

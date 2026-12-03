@@ -4,7 +4,7 @@ import { Footer, TopRail } from "@/components/top-rail";
 
 export const metadata: Metadata = {
   title: "Playfield",
-  description: "Thirty Python interview problems in five zones. Clear one to open the next.",
+  description: "Every Runtime Rush table: the First Ball warm-up, the main climb from FizzBuzz to N-Queens, and the side tables.",
 };
 
 export default function PlayfieldPage() {
