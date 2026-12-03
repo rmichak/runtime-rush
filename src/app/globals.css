@@ -1,26 +1,616 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Runtime Rush: a solid-state pinball machine.
+ * Cobalt cabinet, cream instruction cards, sunburst-yellow lamps, flame-red
+ * shots, and a plasma dot-matrix display that owns every number.
+ */
+
+@theme {
+  /* Cabinet cobalt: the ground of every screen */
+  --color-cabinet-950: oklch(0.16 0.06 268);
+  --color-cabinet-900: oklch(0.21 0.095 266);
+  --color-cabinet-800: oklch(0.27 0.13 265);
+  --color-cabinet-700: oklch(0.33 0.16 264);
+  --color-cabinet-600: oklch(0.42 0.19 263);
+  --color-cabinet-500: oklch(0.53 0.2 262);
+  --color-cabinet-300: oklch(0.76 0.115 258);
+  --color-cabinet-200: oklch(0.87 0.065 258);
+
+  /* Flame: shots, misses, the keyline on instruction cards */
+  --color-flame-400: oklch(0.7 0.2 36);
+  --color-flame-500: oklch(0.63 0.23 32);
+  --color-flame-600: oklch(0.54 0.215 30);
+  --color-flame-700: oklch(0.44 0.18 29);
+
+  /* Sunburst: lit lamps, the start button, anything won */
+  --color-sun-200: oklch(0.95 0.1 100);
+  --color-sun-400: oklch(0.88 0.17 95);
+  --color-sun-500: oklch(0.81 0.17 84);
+  --color-sun-700: oklch(0.6 0.14 75);
+
+  /* Cream: instruction cards and all text on cobalt */
+  --color-cream-50: oklch(0.975 0.02 95);
+  --color-cream-100: oklch(0.945 0.035 92);
+  --color-cream-200: oklch(0.895 0.05 90);
+  --color-cream-300: oklch(0.82 0.06 88);
+
+  /* Ink: line art, borders, text on cream */
+  --color-ink: oklch(0.19 0.06 268);
+  --color-ink-soft: oklch(0.4 0.08 266);
+
+  /* Insert colours: one per zone, plus pass and the display */
+  --color-jade: oklch(0.8 0.19 152);
+  --color-jade-700: oklch(0.5 0.13 152);
+  --color-plasma: oklch(0.74 0.19 50);
+  --color-violet: oklch(0.7 0.19 305);
+
+  --font-display: var(--font-bungee), "Arial Black", sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  html {
+    background: var(--color-cabinet-800);
+    color-scheme: dark;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  body {
+    min-height: 100dvh;
+    color: var(--color-cream-50);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    background-color: var(--color-cabinet-800);
+    /* Screen-print halftone: the texture of a painted cabinet side */
+    background-image: radial-gradient(circle at center, oklch(0.33 0.16 264 / 0.55) 1.1px, transparent 1.7px);
+    background-size: 11px 11px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--color-sun-400);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-sun-400);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ---------- Type roles ---------- */
+
+/* Backglass lettering: cream face, ink outline, flame block shade. */
+.lettering {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  line-height: 0.95;
+  letter-spacing: 0.005em;
+  color: var(--color-cream-50);
+  -webkit-text-stroke: 0.11em var(--color-ink);
+  paint-order: stroke fill;
+  text-shadow:
+    0.035em 0.035em 0 var(--color-ink),
+    0.06em 0.06em 0 var(--color-flame-500),
+    0.085em 0.085em 0 var(--color-flame-500),
+    0.11em 0.11em 0 var(--color-flame-500),
+    0.14em 0.14em 0 var(--color-ink);
+}
+
+.lettering-sun {
+  color: var(--color-sun-400);
+}
+
+/* Plain display word, no outline: zone names, callouts on cream. */
+.display {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+/* Section headings: wide, heavy, leaning forward. */
+.heading {
+  font-family: var(--font-sans);
+  font-stretch: 116%;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+
+/* Control and silkscreen labels: condensed caps. */
+.label {
+  font-family: var(--font-sans);
+  font-stretch: 78%;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.085em;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+
+.condensed {
+  font-stretch: 80%;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Surfaces ---------- */
+
+/* The instruction card under the playfield glass. */
+.rule-card {
+  background: var(--color-cream-50);
+  color: var(--color-ink);
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 5px var(--color-cream-50),
+    inset 0 0 0 6.5px var(--color-flame-600),
+    0 14px 26px -12px oklch(0.1 0.05 268 / 0.75);
+}
+
+/* The metal apron: dark cobalt panels that hold controls. */
+.apron {
+  background: var(--color-cabinet-900);
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.1),
+    0 14px 26px -14px oklch(0.1 0.05 268 / 0.8);
+}
+
+/* The bezel around a dot-matrix display. */
+.bezel {
+  background: oklch(0.13 0.02 50);
+  border: 2px solid var(--color-ink);
+  border-radius: 10px;
+  padding: 7px;
+  box-shadow:
+    inset 0 2px 6px oklch(0 0 0 / 0.8),
+    0 1px 0 oklch(1 0 0 / 0.14);
+}
+
+/* Sunburst rays behind the title, as on a backglass. */
+.sunburst {
+  background: repeating-conic-gradient(
+    from -4deg at 50% 62%,
+    var(--color-cabinet-700) 0deg 7deg,
+    var(--color-cabinet-800) 7deg 14deg
+  );
+  mask-image: radial-gradient(ellipse 75% 85% at 50% 62%, black 30%, transparent 78%);
+}
+
+/* ---------- Controls ---------- */
+
+.btn {
+  --face: var(--color-cabinet-600);
+  --side: var(--color-cabinet-900);
+  --text: var(--color-cream-50);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.7rem 1.35rem;
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--face);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-stretch: 82%;
+  font-weight: 800;
+  font-size: 0.9375rem;
+  line-height: 1;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  /* A moulded arcade button: lit cap, visible side wall, soft cast shadow. */
+  box-shadow:
+    inset 0 2px 0 oklch(1 0 0 / 0.3),
+    0 5px 0 var(--side),
+    0 5px 0 2px var(--color-ink),
+    0 14px 18px -8px oklch(0.1 0.05 268 / 0.8);
+  transition:
+    transform 90ms var(--ease-out-expo),
+    box-shadow 90ms var(--ease-out-expo),
+    filter 160ms;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 2px 0 oklch(1 0 0 / 0.2),
+    0 1px 0 var(--side),
+    0 1px 0 2px var(--color-ink),
+    0 4px 8px -4px oklch(0.1 0.05 268 / 0.8);
+}
+
+.btn:disabled {
+  filter: saturate(0.35) brightness(0.72);
+}
+
+.btn-sun {
+  --face: var(--color-sun-400);
+  --side: var(--color-sun-700);
+  --text: var(--color-ink);
+}
+
+.btn-flame {
+  --face: var(--color-flame-600);
+  --side: var(--color-flame-700);
+  --text: var(--color-cream-50);
+}
+
+.btn-cream {
+  --face: var(--color-cream-100);
+  --side: var(--color-cream-300);
+  --text: var(--color-ink);
+}
+
+.btn-sm {
+  min-height: 2.25rem;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.8125rem;
+  box-shadow:
+    inset 0 2px 0 oklch(1 0 0 / 0.3),
+    0 3px 0 var(--side),
+    0 3px 0 2px var(--color-ink),
+    0 8px 12px -6px oklch(0.1 0.05 268 / 0.8);
+}
+
+.btn-sm:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+/* Quiet text button for secondary navigation. */
+.link {
+  color: var(--color-cabinet-200);
+  text-decoration: underline;
+  text-decoration-color: var(--color-cabinet-500);
+  text-underline-offset: 0.2em;
+  transition: color 120ms;
+}
+
+.link:hover {
+  color: var(--color-sun-400);
+  text-decoration-color: currentColor;
+}
+
+.field {
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.6rem 0.85rem;
+  border: 2px solid var(--color-ink);
+  border-radius: 9px;
+  background: white;
+  color: var(--color-ink);
+  font: 600 1.0625rem/1.2 var(--font-sans);
+  box-shadow: inset 0 2px 4px oklch(0.19 0.06 268 / 0.16);
+}
+
+.field::placeholder {
+  color: var(--color-ink-soft);
+  font-weight: 400;
+}
+
+.field:focus-visible {
+  outline: 3px solid var(--color-cabinet-500);
+  outline-offset: 2px;
+}
+
+/* ---------- Lamps (playfield inserts) ---------- */
+
+.lamp {
+  --c: var(--color-sun-400);
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 999px;
+  border: 2px solid var(--color-ink);
+  color: oklch(from var(--c) 0.8 calc(c * 0.55) h);
+  /* Unlit: tinted plastic with nothing behind it. Darkened along its own hue; mixing toward ink would drag yellow through green. */
+  background: radial-gradient(circle at 35% 28%, oklch(from var(--c) 0.42 calc(c * 0.5) h), oklch(from var(--c) 0.26 calc(c * 0.42) h));
+  box-shadow: inset 0 0 0 2px oklch(1 0 0 / 0.07);
+  transition:
+    background 220ms,
+    box-shadow 220ms,
+    color 220ms;
+}
+
+.lamp[data-lit="true"] {
+  color: var(--color-ink);
+  background: radial-gradient(circle at 35% 28%, oklch(1 0 0), var(--c) 42%, oklch(from var(--c) calc(l * 0.78) c h));
+  box-shadow:
+    inset 0 0 0 2px oklch(1 0 0 / 0.4),
+    0 0 16px 1px color-mix(in oklch, var(--c) 65%, transparent);
+}
+
+.lamp[data-flash="true"] {
+  animation: lamp-flash 1.15s steps(1, end) infinite;
+}
+
+.lamp-jade {
+  --c: var(--color-jade);
+}
+.lamp-sun {
+  --c: var(--color-sun-400);
+}
+.lamp-plasma {
+  --c: var(--color-plasma);
+}
+.lamp-flame {
+  --c: var(--color-flame-500);
+}
+.lamp-violet {
+  --c: var(--color-violet);
+}
+.lamp-cream {
+  --c: var(--color-cream-50);
+}
+.lamp-cobalt {
+  --c: var(--color-cabinet-300);
+}
+
+@keyframes lamp-flash {
+  0%,
+  49% {
+    color: var(--color-ink);
+    background: radial-gradient(circle at 35% 28%, oklch(1 0 0), var(--c) 42%, oklch(from var(--c) calc(l * 0.78) c h));
+    box-shadow:
+      inset 0 0 0 2px oklch(1 0 0 / 0.4),
+      0 0 16px 1px color-mix(in oklch, var(--c) 65%, transparent);
+  }
+  50%,
+  100% {
+    color: oklch(from var(--c) 0.8 calc(c * 0.55) h);
+    background: radial-gradient(circle at 35% 28%, oklch(from var(--c) 0.42 calc(c * 0.5) h), oklch(from var(--c) 0.26 calc(c * 0.42) h));
+    box-shadow: inset 0 0 0 2px oklch(1 0 0 / 0.07);
+  }
+}
+
+/* ---------- Drop targets (one per test) ---------- */
+
+.target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* The slot a target drops into. */
+.target-slot {
+  position: relative;
+  width: 2.5rem;
+  height: 3.1rem;
+  overflow: hidden;
+  border: 2px solid var(--color-ink);
+  border-radius: 8px;
+  background: oklch(0.12 0.04 268);
+  box-shadow: inset 0 5px 8px oklch(0 0 0 / 0.7);
+}
+
+.target-plate {
+  position: absolute;
+  inset: 3px 3px -2px 3px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--color-ink);
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(to bottom, var(--color-cream-50), var(--color-cream-200));
+  color: var(--color-ink);
+  font: 800 0.95rem/1 var(--font-sans);
+  font-stretch: 80%;
+  transition:
+    transform 240ms var(--ease-out-expo),
+    background 160ms;
+}
+
+.target[data-state="down"] .target-plate {
+  transform: translateY(84%);
+  background: linear-gradient(to bottom, var(--color-cream-200), var(--color-cream-300));
+}
+
+.target[data-state="fail"] .target-plate {
+  background: linear-gradient(to bottom, var(--color-flame-500), var(--color-flame-600));
+  color: var(--color-cream-50);
+  animation: rattle 320ms var(--ease-out-expo);
+}
+
+.target[data-selected="true"] .target-slot {
+  outline: 3px solid var(--color-sun-400);
+  outline-offset: 2px;
+}
+
+@keyframes rattle {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px) rotate(-3deg);
+  }
+  60% {
+    transform: translateX(3px) rotate(3deg);
+  }
+}
+
+/* A row of marquee bulbs running a three-phase chase. */
+.chase {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  overflow: hidden;
+}
+
+.chase > span {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-ink);
+  background: var(--color-sun-400);
+  box-shadow: 0 0 7px 1px oklch(0.88 0.17 95 / 0.7);
+  animation: blink 0.96s steps(1, end) infinite;
+}
+
+.chase > span:nth-child(3n + 2) {
+  animation-delay: -0.32s;
+}
+
+.chase > span:nth-child(3n) {
+  animation-delay: -0.64s;
+}
+
+/* ---------- Motion ---------- */
+
+/* A nudge: the whole cabinet takes a shove. */
+@keyframes nudge {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  12% {
+    transform: translate(-9px, 3px) rotate(-0.5deg);
+  }
+  30% {
+    transform: translate(7px, -2px) rotate(0.4deg);
+  }
+  48% {
+    transform: translate(-4px, 1px) rotate(-0.2deg);
+  }
+  70% {
+    transform: translate(2px, 0) rotate(0.1deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+}
+
+.nudging {
+  animation: nudge 520ms var(--ease-out-expo);
+}
+
+/* X-ray: a band of light crosses the glass. */
+@keyframes scan {
+  from {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(420%) skewX(-18deg);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.rise {
+  animation: rise 420ms var(--ease-out-expo) both;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.pop {
+  animation: pop 380ms var(--ease-out-expo) both;
+}
+
+@keyframes blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.22;
+    box-shadow: none;
+  }
+}
+
+/* ---------- Code ---------- */
+
+/* Learners type what they see. Ligatures would draw >= as one glyph that is
+   not on the keyboard, so code is always shown character for character. */
+code,
+pre,
+kbd,
+samp,
+.font-mono,
+.cm-editor {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
+/* ---------- Code editor (CodeMirror) ---------- */
+
+.cm-editor {
+  height: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+}
+
+.cm-editor.cm-focused {
+  outline: none;
+}
+
+.cm-scroller {
+  font-family: var(--font-mono) !important;
+  line-height: 1.6 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
